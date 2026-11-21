@@ -32,6 +32,6 @@ public class ChickenState extends StatePusher {
      */
     @Override
     public boolean trigger() {
-        return ConfigLoader.WITH_CHICKEN;
+        return ConfigLoader.with_chicken;
     }
 }

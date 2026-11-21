@@ -15,17 +15,25 @@ import xyz.n501yhappy.carryyou.depends.worldguard.WorldguardService;
 import xyz.n501yhappy.carryyou.listeners.*;
 import xyz.n501yhappy.carryyou.runnables.BreakRunnable;
 import xyz.n501yhappy.carryyou.runnables.StateEffector;
+import xyz.n501yhappy.carryyou.services.BreakService;
 import xyz.n501yhappy.carryyou.services.CarryBlockService;
+import xyz.n501yhappy.carryyou.services.CooldownService;
 import xyz.n501yhappy.carryyou.services.MessageService;
 import xyz.n501yhappy.carryyou.services.CarryService;
 import xyz.n501yhappy.carryyou.services.NotificationService;
 import xyz.n501yhappy.carryyou.utils.CarryLogger;
+import xyz.n501yhappy.carryyou.utils.methods.RideMethod;
 import adapts.impl.Version;
 
 public final class CarryYou extends JavaPlugin {
     public static JavaPlugin instance;
 
-    private final CarryService carryService = CarryService.getInstance();
+    private MessageService messageService;
+    private NotificationService notificationService;
+    private CarryBlockService carryBlockService;
+    private CooldownService cooldownService;
+    private CarryService carryService;
+    private BreakService breakService;
 
     private Metrics metrics;
     private boolean versionReady;
@@ -35,16 +43,30 @@ public final class CarryYou extends JavaPlugin {
     @Override
     public void onLoad() {
         instance = this;
-        new NotificationService(this);
-        new CarryLogger(this);
+
+        messageService = new MessageService();
+        notificationService = new NotificationService();
+        new CarryLogger(this, notificationService);
+
         try {
             Version.init(getLogger());
             versionReady = true;
         } catch (Exception e) {
-            CarryLogger.error(MessageService.getInstance().getMessage("Plugin.plugin-error"), e);
+            CarryLogger.error(messageService.getMessage("Plugin.plugin-error"), e);
             return;
         }
+
         WorldguardService.getInstance().registerFlag();
+
+        carryBlockService = new CarryBlockService();
+        cooldownService = new CooldownService();
+        carryService = new CarryService(
+                carryBlockService,
+                cooldownService,
+                new RideMethod(),
+                messageService,
+                notificationService);
+
         CarryyouAPI.registerCarryManager(carryService);
     }
 
@@ -54,7 +76,7 @@ public final class CarryYou extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
-        ConfigLoader.load(this);
+        ConfigLoader.load(this, messageService);
 
 
         ResidenceService.getInstance().registerFlag();
@@ -66,37 +88,42 @@ public final class CarryYou extends JavaPlugin {
             else if (level == Level.WARNING) CarryLogger.warn(message);
             else CarryLogger.info(message);
         });
-        getServer().getPluginManager().registerEvents(new CarryListener(), this);
-        getServer().getPluginManager().registerEvents(new BreakListener(), this);
-        getServer().getPluginManager().registerEvents(new CarryCleanupListener(), this);
-        getServer().getPluginManager().registerEvents(new CarryProtection(), this);
-        getServer().getPluginManager().registerEvents(new CreeperCharge(), this);
-        getServer().getPluginManager().registerEvents(new CycleListener(), this);
+
+        breakService = new BreakService(messageService);
+
+        getServer().getPluginManager().registerEvents(new CarryListener(carryService, carryBlockService, cooldownService), this);
+        getServer().getPluginManager().registerEvents(new BreakListener(carryService, notificationService, messageService, breakService), this);
+        getServer().getPluginManager().registerEvents(new CarryCleanupListener(carryService, breakService), this);
+        getServer().getPluginManager().registerEvents(new CarryProtection(carryService), this);
+        getServer().getPluginManager().registerEvents(new CreeperCharge(carryService), this);
+        getServer().getPluginManager().registerEvents(new CycleListener(carryService), this);
         getServer().getPluginManager().registerEvents(new PluginListener(), this);
-        getServer().getPluginManager().registerEvents(new PickCarriedBlock(), this);
+        getServer().getPluginManager().registerEvents(new PickCarriedBlock(carryService, carryBlockService), this);
 
-        getCommand("carryyou").setExecutor(new MainCommand());
+        getCommand("carryyou").setExecutor(new MainCommand(carryService, notificationService, messageService, this));
 
-        Version.getAdapts().GlobalRegionScheduler_runAtFixedRate(this, new BreakRunnable(), 20L, 1);
-        Version.getAdapts().GlobalRegionScheduler_runAtFixedRate(this, new StateEffector(20), 20L, 20);
+        Version.getAdapts().GlobalRegionScheduler_runAtFixedRate(this,
+                new BreakRunnable(this, breakService, carryService, notificationService, messageService), 20L, 1);
+        Version.getAdapts().GlobalRegionScheduler_runAtFixedRate(this,
+                new StateEffector(this, 20), 20L, 20);
 
-        if(ConfigLoader.CHECK_UPDATE) Version.getAdapts().AsyncScheduler_run(this, () -> new VersionCheck(this).checkVersion());
+        if(ConfigLoader.check_update) Version.getAdapts().AsyncScheduler_run(this, () -> new VersionCheck(this, messageService).checkVersion());
 
-        CarryLogger.info(MessageService.getInstance().getMessage("Plugin.plugin-enabled"));
+        CarryLogger.info(messageService.getMessage("Plugin.plugin-enabled"));
 
         metrics = new Metrics(this, 29710);
     }
 
     @Override
     public void onDisable() {
-        carryService.cleanup();
-        CarryBlockService.getInstance().cleanup();
+        if (carryService != null) carryService.cleanup();
+        if (carryBlockService != null) carryBlockService.cleanup();
         if (Version.getAdapts() != null) Version.getAdapts().cancelTasks(this);
         if (metrics != null) metrics.shutdown();
-        CarryLogger.info(MessageService.getInstance().getMessage("Plugin.plugin-disabled"));
+        CarryLogger.info(messageService.getMessage("Plugin.plugin-disabled"));
     }
 
-    public static JavaPlugin getInstance() {
-        return instance;
+    public static CarryYou getInstance() {
+        return (CarryYou) instance;
     }
 }

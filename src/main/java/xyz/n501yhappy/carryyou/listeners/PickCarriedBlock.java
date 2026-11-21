@@ -19,8 +19,20 @@ import xyz.n501yhappy.carryyou.services.CarryBlockService;
 import xyz.n501yhappy.carryyou.services.CarryService;
 
 public class PickCarriedBlock implements Listener {
-    private CarryService carryService = CarryService.getInstance();
-    private CarryBlockService carryBlockService = CarryBlockService.getInstance();
+    private final CarryService carryService;
+    private final CarryBlockService carryBlockService;
+
+    /**
+     * Creates the listener.
+     *
+     * @param carryService      carry service
+     * @param carryBlockService carried block snapshot store
+     */
+    public PickCarriedBlock(CarryService carryService, CarryBlockService carryBlockService) {
+        this.carryService = carryService;
+        this.carryBlockService = carryBlockService;
+    }
+
     @EventHandler
     public void onPick(EntityPickupItemEvent event){
         if (!(event.getEntity() instanceof Player)) return;

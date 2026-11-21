@@ -1,11 +1,7 @@
 package xyz.n501yhappy.carryyou.services;
 
-import carryyou.nms.entitys.BlockEntityImpl;
 import org.bukkit.Bukkit;
-import org.bukkit.Location;
-import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Entity;
-import org.bukkit.inventory.ItemStack;
 import xyz.n501yhappy.carryyou.models.CarriedBlock;
 
 import java.util.Map;
@@ -19,25 +15,16 @@ import java.util.concurrent.ConcurrentHashMap;
  * The snapshot is keyed by that entity's UUID so the original block data and
  * inventory contents can be restored when the block is placed again.
  *
- * <p>Use {@link #getInstance()} to access the shared instance.
+ * <p>Instances are created by the plugin composition root and injected into
+ * every consumer.
  */
 public class CarryBlockService {
-    private static CarryBlockService instance;
-
-    /**
-     * Returns the singleton instance, creating it on first use.
-     *
-     * @return the shared {@code CarryBlockService} instance
-     */
-    public static CarryBlockService getInstance() {
-        if (instance == null) instance = new CarryBlockService();
-        return instance;
-    }
-
-    private CarryBlockService() {}
-
     private final Map<UUID, CarriedBlock> carriedBlocks = new ConcurrentHashMap<>();
 
+    /**
+     * Creates an empty service.
+     */
+    public CarryBlockService() {}
 
     /**
      * Registers the snapshot for a carried block entity.

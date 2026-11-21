@@ -3,33 +3,37 @@ package xyz.n501yhappy.carryyou.utils;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.IntSupplier;
 
 /**
  * Tracks a per-UUID cooldown in milliseconds.
  *
  * <p>{@link #checkCooldown(UUID)} only reads the current state; call
  * {@link #updateCooldown(UUID)} to start a new cooldown after a successful action.
+ *
+ * <p>The duration may either be fixed or supplied dynamically, which lets a
+ * cooldown follow configuration reloads without any explicit refresh step.
  */
 public class Cooldown {
     private final Map<UUID,Long> last_action = new ConcurrentHashMap<>();
-    private int cooldown = 1000;
+    private final IntSupplier duration;
 
     /**
-     * Creates a cooldown tracker.
+     * Creates a cooldown tracker with a fixed duration.
      *
      * @param cooldown cooldown duration in milliseconds
      */
     public Cooldown(int cooldown){
-        this.cooldown = cooldown;
+        this(() -> cooldown);
     }
 
     /**
-     * Changes the cooldown duration for future checks.
+     * Creates a cooldown tracker whose duration is read on every check.
      *
-     * @param cooldown cooldown duration in milliseconds
+     * @param duration supplier for the cooldown duration in milliseconds
      */
-    public void setCooldown(int cooldown) {
-        this.cooldown = cooldown;
+    public Cooldown(IntSupplier duration){
+        this.duration = duration;
     }
 
     /**
@@ -45,7 +49,7 @@ public class Cooldown {
         if (last == null) { // first use has no cooldown
             return true;
         }
-        return (now - last >= cooldown);
+        return (now - last >= duration.getAsInt());
     }
 
     /**
@@ -69,7 +73,7 @@ public class Cooldown {
         if (last == null) {
             return 0;
         }
-        long remaining = cooldown - (System.currentTimeMillis() - last);
+        long remaining = duration.getAsInt() - (System.currentTimeMillis() - last);
         return (int) Math.max(remaining, 0);
     }
 }

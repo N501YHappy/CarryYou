@@ -8,13 +8,18 @@ import xyz.n501yhappy.carryyou.services.CarryService;
 import xyz.n501yhappy.carryyou.utils.Checkers;
 
 public class CycleListener implements Listener {
+    private final CarryService carryService;
+
+    public CycleListener(CarryService carryService) {
+        this.carryService = carryService;
+    }
 
     @EventHandler
     public void onMount(EntityMountEvent event){
         Entity want = event.getEntity();
         Entity target = event.getMount();
-        if(CarryService.getInstance().isCarrying(want.getUniqueId()) && Checkers.hasMountCircle(target,want)){
-            CarryService.getInstance().drop(target,0,false);
+        if(carryService.isCarrying(want.getUniqueId()) && Checkers.hasMountCircle(target,want)){
+            carryService.drop(target,0,false);
         }
     }
 }

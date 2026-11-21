@@ -14,9 +14,6 @@ import xyz.n501yhappy.carryyou.depends.worldguard.WorldguardService;
  * absent or the player is allowed to carry the target.
  */
 public class Checkers {
-    private static final WorldguardService worldguardService = WorldguardService.getInstance();
-    private static final ResidenceService residenceService = ResidenceService.getInstance();
-    private static final DominionService dominionService = DominionService.getInstance();
 
     /**
      * Checks the WorldGuard {@code carriable} flag at the target's location.
@@ -26,7 +23,7 @@ public class Checkers {
      * @return {@code true} if no WorldGuard region denies the carry
      */
     public static boolean worldguard_check(Entity target, Player player) {
-        return worldguardService.check(target, player);
+        return WorldguardService.getInstance().check(target, player);
     }
 
     /**
@@ -37,7 +34,7 @@ public class Checkers {
      * @return {@code true} if no Residence denies the carry
      */
     public static boolean residence_check(Entity target, Player player) {
-        return residenceService.check(target, player);
+        return ResidenceService.getInstance().check(target, player);
     }
 
     /**
@@ -48,7 +45,7 @@ public class Checkers {
      * @return {@code true} if no Dominion territory denies the carry
      */
     public static boolean dominion_check(Entity target, Player player) {
-        return dominionService.check(target, player);
+        return DominionService.getInstance().check(target, player);
     }
 
     /**

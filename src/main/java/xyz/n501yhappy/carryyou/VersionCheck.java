@@ -16,9 +16,17 @@ public class VersionCheck {
             .build();
     private static final String VERSION_URL = "https://pluginversion.n501yhappy.top/carryyou/latest";
     private final Plugin plugin;
+    private final MessageService messageService;
 
-    public VersionCheck(Plugin plugin) {
+    /**
+     * Creates the version checker.
+     *
+     * @param plugin         owning plugin, used to read the current version
+     * @param messageService localized message resolver
+     */
+    public VersionCheck(Plugin plugin, MessageService messageService) {
         this.plugin = plugin;
+        this.messageService = messageService;
     }
 
     private boolean compare(String a, String b) {
@@ -49,7 +57,7 @@ public class VersionCheck {
         try {
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 200) {
-                CarryLogger.warn(MessageService.getInstance().getMessage("Update.check-request-error", response.statusCode()));
+                CarryLogger.warn(messageService.getMessage("Update.check-request-error", response.statusCode()));
                 return null;
             }
             String body = response.body();
@@ -62,7 +70,7 @@ public class VersionCheck {
             return body.substring(st + 1, ed);
 
         } catch (Exception e) {
-            CarryLogger.error(MessageService.getInstance().getMessage("Update.check-error", e.getMessage()),e);
+            CarryLogger.error(messageService.getMessage("Update.check-error", e.getMessage()),e);
             return null;
         }
     }
@@ -71,13 +79,13 @@ public class VersionCheck {
         String currentVer = plugin.getDescription().getVersion();
         String latestVer = getLastVer();
         if (latestVer == null) {
-            CarryLogger.info(MessageService.getInstance().getMessage("Update.check-skipped"));
+            CarryLogger.info(messageService.getMessage("Update.check-skipped"));
             return;
         }
         if (compare(latestVer, currentVer)) {
-            CarryLogger.warn(MessageService.getInstance().getMessage("Update.update-available", latestVer));
+            CarryLogger.warn(messageService.getMessage("Update.update-available", latestVer));
         } else {
-            CarryLogger.info(MessageService.getInstance().getMessage("Update.up-to-date", currentVer));
+            CarryLogger.info(messageService.getMessage("Update.up-to-date", currentVer));
         }
     }
 }

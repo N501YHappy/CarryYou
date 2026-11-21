@@ -5,6 +5,7 @@ import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
 import xyz.n501yhappy.carryyou.configs.ConfigLoader;
 import xyz.n501yhappy.carryyou.services.MessageService;
 import xyz.n501yhappy.carryyou.services.CarryService;
@@ -17,9 +18,22 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 public class MainCommand implements CommandExecutor, TabExecutor {
-    private final CarryService carryService = CarryService.getInstance();
+    private final CarryService carryService;
+    private final NotificationService notificationService;
+    private final MessageService messageService;
+    private final JavaPlugin plugin;
 
     private static final List<String> SUB_COMMANDS = Arrays.asList("on", "off", "reload");
+
+    public MainCommand(CarryService carryService,
+                       NotificationService notificationService,
+                       MessageService messageService,
+                       JavaPlugin plugin) {
+        this.carryService = carryService;
+        this.notificationService = notificationService;
+        this.messageService = messageService;
+        this.plugin = plugin;
+    }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
@@ -27,7 +41,7 @@ public class MainCommand implements CommandExecutor, TabExecutor {
             if (sender instanceof Player player) {
                 boolean current = carryService.isCarryDisabled(player.getUniqueId());
                 carryService.setCarryDisabled(player.getUniqueId(), !current);
-                NotificationService.getInstance().info(sender, MessageService.getInstance().getMessage(current ? "Carry.enable" : "Carry.disable"));
+                notificationService.info(sender, messageService.getMessage(current ? "Carry.enable" : "Carry.disable"));
 
             }
             return true;
@@ -37,7 +51,7 @@ public class MainCommand implements CommandExecutor, TabExecutor {
         } else if (args[0].equalsIgnoreCase("on")) {
             if (sender instanceof Player)
                 carryService.setCarryDisabled(((Player) sender).getUniqueId(), false);
-            NotificationService.getInstance().info(sender, MessageService.getInstance().getMessage("Carry.enable"));
+            notificationService.info(sender, messageService.getMessage("Carry.enable"));
             return true;
         } else if (args[0].equalsIgnoreCase("off")) {
             handleToggle(sender,"off");
@@ -47,30 +61,30 @@ public class MainCommand implements CommandExecutor, TabExecutor {
 
     private boolean handleReload(CommandSender sender) {
         if (!sender.hasPermission("carryyou.reload")) {
-            NotificationService.getInstance().warn(sender, MessageService.getInstance().getMessage("Command.no-permission"));
+            notificationService.warn(sender, messageService.getMessage("Command.no-permission"));
             return true;
         }
         try {
-            ConfigLoader.reload();
-            NotificationService.getInstance().info(sender, MessageService.getInstance().getMessage("Plugin.plugin-reload"));
+            ConfigLoader.reload(plugin, messageService);
+            notificationService.info(sender, messageService.getMessage("Plugin.plugin-reload"));
             return true;
         } catch (Exception e) {
-            NotificationService.getInstance().error(sender, MessageService.getInstance().getMessage("Plugin.config-reload-error", e.getMessage()));
-            CarryLogger.error(MessageService.getInstance().getMessage("Plugin.plugin-reload-error"), e);
+            notificationService.error(sender, messageService.getMessage("Plugin.config-reload-error", e.getMessage()));
+            CarryLogger.error(messageService.getMessage("Plugin.plugin-reload-error"), e);
             return true;
         }
     }
     private void handleToggle(CommandSender sender,String arg) {
         if (!(sender instanceof Player)) {
-            NotificationService.getInstance().error(sender, MessageService.getInstance().getMessage("Plugin.command-sender-error"));
+            notificationService.error(sender, messageService.getMessage("Plugin.command-sender-error"));
             return;
         }
         if(!sender.hasPermission("carryyou.can_toggle")){
-            NotificationService.getInstance().warn(sender, MessageService.getInstance().getMessage("Command.no-permission"));
+            notificationService.warn(sender, messageService.getMessage("Command.no-permission"));
             return;
         }
         carryService.setCarryDisabled(((Player) sender).getUniqueId(), arg.equalsIgnoreCase("off"));
-        NotificationService.getInstance().info(sender, MessageService.getInstance().getMessage("Carry.disable"));
+        notificationService.info(sender, messageService.getMessage("Carry.disable"));
     }
 
     @Override

@@ -2,7 +2,6 @@ package xyz.n501yhappy.carryyou.listeners;
 
 import carryyou.nms.entitys.BlockEntityFactory;
 import carryyou.nms.entitys.BlockEntityImpl;
-import com.sk89q.worldguard.bukkit.event.block.PlaceBlockEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.GameMode;
@@ -14,10 +13,8 @@ import org.bukkit.block.BlockState;
 import org.bukkit.block.Chest;
 import org.bukkit.block.Furnace;
 import org.bukkit.block.Sign;
-import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.*;
 import org.bukkit.event.Cancellable;
-import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
@@ -33,36 +30,47 @@ import xyz.n501yhappy.carryyou.configs.ConfigLoader;
 import xyz.n501yhappy.carryyou.models.CarriedBlock;
 import xyz.n501yhappy.carryyou.services.CarryBlockService;
 import xyz.n501yhappy.carryyou.services.CarryService;
+import xyz.n501yhappy.carryyou.services.CooldownService;
 import xyz.n501yhappy.carryyou.utils.Cooldown;
 import xyz.n501yhappy.carryyou.utils.state.ChickenState;
 
 import java.util.UUID;
 
 public class CarryListener implements Listener {
-    private final CarryService carryService = CarryService.getInstance();
-    private final CarryBlockService carryBlockService = CarryBlockService.getInstance();
-
+    private final CarryService carryService;
+    private final CarryBlockService carryBlockService;
+    private final Cooldown carryCooldown;
+    private final Cooldown actionCooldown;
 
     private static final double MAX_RAY_DISTANCE = 3;
     private static final double MAX_RAY_DISTANCE_CREATIVE = MAX_RAY_DISTANCE + 2;
 
-    private static final Cooldown carryCooldown = new Cooldown(ConfigLoader.COOLDOWN);
-    private static final Cooldown CDCooldown = new Cooldown(100);
-
-    public static void setCarryCooldown(int cooldown) {
-        CarryListener.carryCooldown.setCooldown(cooldown);
+    /**
+     * Creates the listener.
+     *
+     * @param carryService      carry service
+     * @param carryBlockService carried block snapshot store
+     * @param cooldownService   cooldown trackers
+     */
+    public CarryListener(CarryService carryService,
+                         CarryBlockService carryBlockService,
+                         CooldownService cooldownService) {
+        this.carryService = carryService;
+        this.carryBlockService = carryBlockService;
+        this.carryCooldown = cooldownService.carry();
+        this.actionCooldown = cooldownService.action();
     }
 
     @EventHandler
     public void onActive(PlayerSwapHandItemsEvent event) {
-        if (!ConfigLoader.TRIGGER_SHIFT_F) return; // 用shift+f进行触发时
+        if (!ConfigLoader.trigger_shift_f) return; // 用shift+f进行触发时
         if (!event.getPlayer().isSneaking()) return;
         onCarry(event);
     }
 
     @EventHandler
     public void onActive(PlayerInteractEvent event) { // 用于判断右键方块
-        if (ConfigLoader.TRIGGER_SHIFT_F) return; // 用shift+right click进行触发时
+        if (ConfigLoader.trigger_shift_f) return; // 用shift+right click进行触发时
 
         if (event.getHand() == EquipmentSlot.OFF_HAND) return;
         // 左右手都会触发，这里做一下过滤
@@ -72,7 +80,7 @@ public class CarryListener implements Listener {
 
     @EventHandler
     public void onActive(PlayerInteractEntityEvent event) { //用于判断右键实体
-        if (ConfigLoader.TRIGGER_SHIFT_F) return; // 用shift+right click进行触发时
+        if (ConfigLoader.trigger_shift_f) return; // 用shift+right click进行触发时
 
         if (event.getHand() == EquipmentSlot.OFF_HAND) return;
         // 左右手都会触发，这里做一下过滤
@@ -98,7 +106,7 @@ public class CarryListener implements Listener {
 
         if (target instanceof Entity){
             if (!isValidTarget(player, (Entity) target)) return;
-            if (!carryService.checkCarry(player, (Entity) target,carryCooldown)) return;
+            if (!carryService.checkCarry(player, (Entity) target)) return;
             carrier = (Entity) target;
         }else {
             Block block = (Block) target;
@@ -157,7 +165,7 @@ public class CarryListener implements Listener {
     private boolean handlePickup(Player player,Entity target) {
         if (carryService.carry(player, target)){
             carryCooldown.updateCooldown(player.getUniqueId());
-            CDCooldown.updateCooldown(player.getUniqueId());
+            actionCooldown.updateCooldown(player.getUniqueId());
             return true;
         }
         return false;
@@ -170,13 +178,13 @@ public class CarryListener implements Listener {
             throwBlock(player,event.getClickedBlock(),event.getBlockFace(),event);
         }else{
             if (event.getAction() == Action.LEFT_CLICK_AIR || event.getAction() == Action.LEFT_CLICK_BLOCK) {
-                throwEntity(player, ConfigLoader.THROW_POWER_ATTACK,event);
+                throwEntity(player, ConfigLoader.throw_power_attack,event);
                 return;
             }
             if (event.getAction() == Action.RIGHT_CLICK_AIR || event.getAction() == Action.RIGHT_CLICK_BLOCK) {
                 if (player.isSneaking()) return; //防止与抓举冲突
 
-                throwEntity(player, ConfigLoader.THROW_POWER_INTERACT,event);
+                throwEntity(player, ConfigLoader.throw_power_interact,event);
             }
         }
     }
@@ -185,7 +193,7 @@ public class CarryListener implements Listener {
     public void onAttack(EntityDamageByEntityEvent event) {
         if (!(event.getDamager() instanceof Player player)) return;
         if (!carryService.isCarrying(player.getUniqueId())) return;
-        throwEntity(player, ConfigLoader.THROW_POWER_ATTACK,event);
+        throwEntity(player, ConfigLoader.throw_power_attack,event);
     }
 
     @EventHandler
@@ -193,11 +201,11 @@ public class CarryListener implements Listener {
         Player player = event.getPlayer();
         if (player.isSneaking()) return; //防止与抓举冲突
         if (!carryService.isCarrying(player.getUniqueId())) return;
-        throwEntity(player, ConfigLoader.THROW_POWER_INTERACT,event);
+        throwEntity(player, ConfigLoader.throw_power_interact,event);
     }
 
     private <T extends Cancellable> void throwEntity(Player player, double power,T event) {
-        if (!CDCooldown.checkCooldown(player.getUniqueId())) return;
+        if (!actionCooldown.checkCooldown(player.getUniqueId())) return;
         UUID targetUUID = carryService.getTargetByCarrier(player.getUniqueId());
         if (targetUUID == null){
             return;
@@ -209,11 +217,11 @@ public class CarryListener implements Listener {
         }
         event.setCancelled(true);
         carryService.drop(target,power,false);
-        CDCooldown.updateCooldown(player.getUniqueId());
+        actionCooldown.updateCooldown(player.getUniqueId());
     }
 
     private <T extends Cancellable> void throwBlock(Player player,Block block,BlockFace face, T event) {
-        if (!CDCooldown.checkCooldown(player.getUniqueId())) return;
+        if (!actionCooldown.checkCooldown(player.getUniqueId())) return;
         if(block == null) return;
         UUID carried = carryService.getTargetByCarrier(player.getUniqueId());
         Block target_block = player.getWorld().getBlockAt(block.getLocation().add(face.getDirection()));
@@ -243,7 +251,7 @@ public class CarryListener implements Listener {
         event.setCancelled(true);
         carryService.remove(player.getUniqueId(),carried);
         ChickenState.getInstance().remove(carried);
-        CDCooldown.updateCooldown(player.getUniqueId());
+        actionCooldown.updateCooldown(player.getUniqueId());
     }
 
 
@@ -302,4 +310,3 @@ public class CarryListener implements Listener {
     }
 
 }
-

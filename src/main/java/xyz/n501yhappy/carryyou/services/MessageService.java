@@ -1,13 +1,7 @@
 package xyz.n501yhappy.carryyou.services;
 
 import org.bukkit.ChatColor;
-import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.Configuration;
-import org.bukkit.entity.Player;
-import xyz.n501yhappy.carryyou.CarryYou;
-import xyz.n501yhappy.carryyou.configs.ConfigLoader;
-
-import java.util.logging.Level;
 
 /**
  * Resolves localized messages and translates color codes.
@@ -16,24 +10,29 @@ import java.util.logging.Level;
  * {@link #setLangConfig(Configuration)}. Missing keys fall back to the key
  * itself, which makes untranslated messages visible instead of throwing.
  *
- * <p>Use {@link #getInstance()} to access the shared instance.
+ * <p>Instances are created by the plugin composition root. {@link #getInstance()}
+ * is retained for the optional dependency integrations, which resolve their
+ * implementations before the plugin is fully wired.
  */
 public class MessageService {
-    private static MessageService instance = null;
+    private static MessageService instance;
+
     private Configuration langConfig;
 
-
-    private MessageService(){}
+    /**
+     * Creates the service and registers it as the static instance used by the
+     * dependency integrations.
+     */
+    public MessageService(){
+        instance = this;
+    }
 
     /**
-     * Returns the singleton instance, creating it on first use.
+     * Returns the instance created by the plugin composition root.
      *
-     * @return the shared {@code MessageService} instance
+     * @return the shared {@code MessageService}, or {@code null} if it has not been constructed yet
      */
-    public synchronized static MessageService getInstance(){
-        if (instance == null){
-            instance = new MessageService();
-        }
+    public static MessageService getInstance(){
         return instance;
     }
 

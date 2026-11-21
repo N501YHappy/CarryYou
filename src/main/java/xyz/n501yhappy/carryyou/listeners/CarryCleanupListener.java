@@ -10,13 +10,25 @@ import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.player.PlayerGameModeChangeEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
-import xyz.n501yhappy.carryyou.runnables.BreakRunnable;
+import xyz.n501yhappy.carryyou.services.BreakService;
 import xyz.n501yhappy.carryyou.services.CarryService;
 
 import java.util.UUID;
 
 public class CarryCleanupListener implements Listener { //这个监听器是为了防止坏蛋故意触发bug的.
-    private final CarryService carryService = CarryService.getInstance();
+    private final CarryService carryService;
+    private final BreakService breakService;
+
+    /**
+     * Creates the listener.
+     *
+     * @param carryService carry service
+     * @param breakService break-free progress tracker
+     */
+    public CarryCleanupListener(CarryService carryService, BreakService breakService) {
+        this.carryService = carryService;
+        this.breakService = breakService;
+    }
 
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
@@ -30,7 +42,7 @@ public class CarryCleanupListener implements Listener { //这个监听器是为�
             Entity carrier = carryService.getCarrierEntityByTarget(playerUUID);
             if (carrier != null) carryService.dropForce(player,0);
         }
-        BreakRunnable.removePlayer(playerUUID);
+        breakService.removePlayer(playerUUID);
     }
     @EventHandler
     public void onEntityDeath(EntityDeathEvent event) {
@@ -50,7 +62,7 @@ public class CarryCleanupListener implements Listener { //这个监听器是为�
             }
         }
         if (entity instanceof Player) {
-            BreakRunnable.removePlayer(entityUUID);
+            breakService.removePlayer(entityUUID);
         }
     }
     @EventHandler
@@ -66,7 +78,7 @@ public class CarryCleanupListener implements Listener { //这个监听器是为�
             }
         }
         if (entity instanceof Player) {
-            BreakRunnable.removePlayer(entityUUID);
+            breakService.removePlayer(entityUUID);
         }
     }
     // 切换旁观的时候
@@ -83,6 +95,6 @@ public class CarryCleanupListener implements Listener { //这个监听器是为�
             Entity carrier = carryService.getCarrierEntityByTarget(playerUUID);
             if (carrier != null) carryService.dropForce(player,0);
         }
-        BreakRunnable.removePlayer(playerUUID);
+        breakService.removePlayer(playerUUID);
     }
 }

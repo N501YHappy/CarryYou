@@ -3,10 +3,8 @@ package xyz.n501yhappy.carryyou.services;
 import carryyou.api.CarryManagerAPI;
 import carryyou.api.events.PlayerCarryEvent;
 import carryyou.api.events.PlayerDropEvent;
-import dev.geco.gsit.metric.BStatsMetric;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
@@ -14,7 +12,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BlockStateMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
-import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
 import xyz.n501yhappy.carryyou.CarryYou;
 import xyz.n501yhappy.carryyou.configs.ConfigLoader;
@@ -27,7 +24,6 @@ import xyz.n501yhappy.carryyou.utils.methods.RideMethod;
 import xyz.n501yhappy.carryyou.utils.state.ChickenState;
 
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -40,29 +36,53 @@ import java.util.concurrent.ConcurrentHashMap;
  * {@code mappingCarry} (target to carrier). The actual mount/dismount work is
  * delegated to a {@link CarryMethod}.
  *
- * <p>Use {@link #getInstance()} to obtain the singleton instance. This class
- * also implements {@link CarryManagerAPI} for third-party plugins.
+ * <p>This class also implements {@link CarryManagerAPI} for third-party plugins.
+ * {@link #getInstance()} is retained for the optional GSit integration.
  */
 public class CarryService implements CarryManagerAPI {
-    public static CarryService instance;
-
-    private final CarryMethod carryMethod = new RideMethod();
-
-    private final CarryBlockService carryBlockService = CarryBlockService.getInstance();
-
-    /**
-     * Returns the singleton instance, creating it on first use.
-     *
-     * @return the shared {@code CarryService} instance
-     */
-    public static CarryService getInstance() {
-        if(instance == null) instance = new CarryService();
-        return instance;
-    }
+    private static CarryService instance;
 
     private final Map<UUID,UUID> carryMapping = new ConcurrentHashMap<>(); // carrier -> target
     private final Map<UUID,UUID> mappingCarry = new ConcurrentHashMap<>(); // target -> carrier (reverse lookup)
     private final Map<UUID,Boolean> carryDisabled = new ConcurrentHashMap<>(); // true = this entity refuses to be carried
+
+    private final CarryBlockService carryBlockService;
+    private final CooldownService cooldownService;
+    private final CarryMethod carryMethod;
+    private final MessageService messageService;
+    private final NotificationService notificationService;
+
+    /**
+     * Creates the service and registers it as the static instance used by the
+     * optional dependency integrations.
+     *
+     * @param carryBlockService service storing carried block snapshots
+     * @param cooldownService   cooldown trackers
+     * @param carryMethod       strategy used to attach and detach entities
+     * @param messageService    localized message resolver
+     * @param notificationService message delivery service
+     */
+    public CarryService(CarryBlockService carryBlockService,
+                        CooldownService cooldownService,
+                        CarryMethod carryMethod,
+                        MessageService messageService,
+                        NotificationService notificationService) {
+        instance = this;
+        this.carryBlockService = carryBlockService;
+        this.cooldownService = cooldownService;
+        this.carryMethod = carryMethod;
+        this.messageService = messageService;
+        this.notificationService = notificationService;
+    }
+
+    /**
+     * Returns the instance created by the plugin composition root.
+     *
+     * @return the shared {@code CarryService}, or {@code null} if it has not been constructed yet
+     */
+    public static CarryService getInstance() {
+        return instance;
+    }
 
     /**
      * Attempts to make {@code carrier} carry {@code target}.
@@ -341,54 +361,54 @@ public class CarryService implements CarryManagerAPI {
      *
      * @param player   the player attempting the carry
      * @param target   the entity to be carried
-     * @param cooldown cooldown tracker to query for the player
      * @return {@code true} if the carry may proceed
      */
-    public boolean checkCarry(Player player, Entity target, Cooldown cooldown) {
+    public boolean checkCarry(Player player, Entity target) {
         if (isCarryDisabled(target.getUniqueId())) return false;
 
+        Cooldown cooldown = cooldownService.carry();
         if(!cooldown.checkCooldown(player.getUniqueId()) && !player.isOp()){
             double remainingSeconds = cooldown.getRemains(player.getUniqueId()) / 1000.0;
-            NotificationService.getInstance().warn(player, MessageService.getInstance().getMessage("Carry.cooldown", String.format("%.2f", remainingSeconds)));
+            notificationService.warn(player, messageService.getMessage("Carry.cooldown", String.format("%.2f", remainingSeconds)));
             return false;
         }
-        if (ConfigLoader.DENY_WORLDS.contains(player.getWorld().getName()) && !player.isOp()) {
-            NotificationService.getInstance().warn(player, MessageService.getInstance().getMessage("Carry.world-deny"));
+        if (ConfigLoader.deny_worlds.contains(player.getWorld().getName()) && !player.isOp()) {
+            notificationService.warn(player, messageService.getMessage("Carry.world-deny"));
             return false;
         }
 
         if (!player.hasPermission("carryyou.can") && !player.isOp()) {
-            NotificationService.getInstance().warn(player, MessageService.getInstance().getMessage("Carry.permission-deny"));
+            notificationService.warn(player, messageService.getMessage("Carry.permission-deny"));
             return false;
         }
 
         if (!Checkers.worldguard_check(target, player) && !player.isOp()) {
-            NotificationService.getInstance().warn(player, MessageService.getInstance().getMessage("Carry.arean-deny"));
+            notificationService.warn(player, messageService.getMessage("Carry.arean-deny"));
             return false;
         }
 
         if (!Checkers.residence_check(target, player) && !player.isOp()) {
-            NotificationService.getInstance().warn(player, MessageService.getInstance().getMessage("Carry.arean-deny"));
+            notificationService.warn(player, messageService.getMessage("Carry.arean-deny"));
             return false;
         }
 
         if (!Checkers.dominion_check(target, player) && !player.isOp()) {
-            NotificationService.getInstance().warn(player, MessageService.getInstance().getMessage("Carry.arean-deny"));
+            notificationService.warn(player, messageService.getMessage("Carry.arean-deny"));
             return false;
         }
 
-        if (ConfigLoader.DENY_ENTITIES.contains(target.getType().name()) && !player.isOp()) {
-            NotificationService.getInstance().warn(player, MessageService.getInstance().getMessage("Carry.entity-deny"));
+        if (ConfigLoader.deny_entities.contains(target.getType().name()) && !player.isOp()) {
+            notificationService.warn(player, messageService.getMessage("Carry.entity-deny"));
             return false;
         }
 
         if (target instanceof Player targetP) {
             if (targetP.hasPermission("carryyou.uncarried") && !player.isOp()) {
-                NotificationService.getInstance().warn(player, MessageService.getInstance().getMessage("Carry.player-uncarried"));
+                notificationService.warn(player, messageService.getMessage("Carry.player-uncarried"));
                 return false;
             }
             if (isCarryDisabled(targetP.getUniqueId())  && !player.isOp()) {
-                NotificationService.getInstance().warn(player, MessageService.getInstance().getMessage("Carry.player-uncarried"));
+                notificationService.warn(player, messageService.getMessage("Carry.player-uncarried"));
                 return false;
             }
         }

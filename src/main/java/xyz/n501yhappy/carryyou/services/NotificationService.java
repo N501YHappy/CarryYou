@@ -7,7 +7,6 @@ import net.kyori.adventure.title.Title;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.plugin.java.JavaPlugin;
 import xyz.n501yhappy.carryyou.configs.ConfigLoader;
 import xyz.n501yhappy.carryyou.utils.Misc;
 
@@ -18,31 +17,15 @@ import xyz.n501yhappy.carryyou.utils.Misc;
  * Spigot, console output is converted to ANSI and player output to legacy
  * section-sign text.
  *
- * <p>An instance must be created during plugin loading; afterwards use
- * {@link #getInstance()}.
+ * <p>The prefix is read from {@link ConfigLoader} on every message, so
+ * configuration reloads take effect immediately.
  */
 public class NotificationService {
-    private static NotificationService instance;
-
-    private JavaPlugin plugin;
 
     /**
-     * Creates the service and registers it as the singleton instance.
-     *
-     * @param plugin owning plugin
+     * Creates the service.
      */
-    public NotificationService(JavaPlugin plugin){
-        instance = this;
-        this.plugin = plugin;
-    }
-
-    /**
-     * Returns the singleton instance created during plugin loading.
-     *
-     * @return the shared {@code NotificationService}, or {@code null} if it has not been constructed yet
-     */
-    public static NotificationService getInstance() {
-        return instance;
+    public NotificationService(){
     }
 
     /**
@@ -52,7 +35,7 @@ public class NotificationService {
      * @param message message text, may contain color codes
      */
     public void info(CommandSender sender, String message){
-        send(sender, ConfigLoader.PREFIX + "§a " + message);
+        send(sender, ConfigLoader.prefix + "§a " + message);
     }
 
     /**
@@ -73,7 +56,7 @@ public class NotificationService {
      * @param message message text, may contain color codes
      */
     public void warn(CommandSender sender, String message){
-        send(sender, ConfigLoader.PREFIX + "§6 " + message);
+        send(sender, ConfigLoader.prefix + "§6 " + message);
     }
 
     /**
@@ -94,7 +77,7 @@ public class NotificationService {
      * @param message message text, may contain color codes
      */
     public void error(CommandSender sender, String message){
-        send(sender, ConfigLoader.PREFIX + "§c " + message);
+        send(sender, ConfigLoader.prefix + "§c " + message);
     }
 
     /**
