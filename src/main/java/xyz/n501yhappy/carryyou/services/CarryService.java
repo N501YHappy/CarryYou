@@ -16,6 +16,7 @@ import org.bukkit.util.Vector;
 import xyz.n501yhappy.carryyou.CarryYou;
 import xyz.n501yhappy.carryyou.configs.ConfigLoader;
 import xyz.n501yhappy.carryyou.models.CarriedBlock;
+import xyz.n501yhappy.carryyou.services.carryservice.CarryRelationService;
 import xyz.n501yhappy.carryyou.utils.BlockSerializer;
 import xyz.n501yhappy.carryyou.utils.CarryMethod;
 import xyz.n501yhappy.carryyou.utils.Checkers;
@@ -25,16 +26,15 @@ import xyz.n501yhappy.carryyou.utils.state.ChickenState;
 
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Central service that manages carry relationships between entities.
  *
  * <p>A relationship consists of a <em>carrier</em> (the entity holding another
- * entity) and a <em>target</em> (the entity being carried). Both directions are
- * kept in sync through {@code carryMapping} (carrier to target) and
- * {@code mappingCarry} (target to carrier). The actual mount/dismount work is
- * delegated to a {@link CarryMethod}.
+ * entity) and a <em>target</em> (the entity being carried). The relationship
+ * state is owned by an internal {@link CarryRelationService}; this class
+ * exposes it through the {@link CarryManagerAPI} facade and performs the
+ * actual carry/drop orchestration.
  *
  * <p>This class also implements {@link CarryManagerAPI} for third-party plugins.
  * {@link #getInstance()} is retained for the optional GSit integration.
@@ -42,9 +42,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class CarryService implements CarryManagerAPI {
     private static CarryService instance;
 
-    private final Map<UUID,UUID> carryMapping = new ConcurrentHashMap<>(); // carrier -> target
-    private final Map<UUID,UUID> mappingCarry = new ConcurrentHashMap<>(); // target -> carrier (reverse lookup)
-    private final Map<UUID,Boolean> carryDisabled = new ConcurrentHashMap<>(); // true = this entity refuses to be carried
+    private final CarryRelationService relationService;
 
     private final CarryBlockService carryBlockService;
     private final CooldownService cooldownService;
@@ -53,8 +51,8 @@ public class CarryService implements CarryManagerAPI {
     private final NotificationService notificationService;
 
     /**
-     * Creates the service and registers it as the static instance used by the
-     * optional dependency integrations.
+     * Creates the service, its internal relation state, and registers it as the
+     * static instance used by the optional dependency integrations.
      *
      * @param carryBlockService service storing carried block snapshots
      * @param cooldownService   cooldown trackers
@@ -68,6 +66,7 @@ public class CarryService implements CarryManagerAPI {
                         MessageService messageService,
                         NotificationService notificationService) {
         instance = this;
+        this.relationService = new CarryRelationService();
         this.carryBlockService = carryBlockService;
         this.cooldownService = cooldownService;
         this.carryMethod = carryMethod;
@@ -100,10 +99,10 @@ public class CarryService implements CarryManagerAPI {
         UUID carrierUUID = carrier.getUniqueId();
         UUID targetUUID = target.getUniqueId();
 
-        if (carryMapping.containsKey(carrierUUID)) {
-            UUID oldTarget = carryMapping.get(carrierUUID);
+        if (relationService.isCarrying(carrierUUID)) {
+            UUID oldTarget = relationService.getTargetByCarrier(carrierUUID);
             if (Bukkit.getEntity(oldTarget) == null) {
-                remove(carrierUUID, oldTarget); // the previous target is gone; clean up stale data
+                relationService.remove(carrierUUID, oldTarget); // the previous target is gone; clean up stale data
             } else {
                 return false;
             }
@@ -119,7 +118,7 @@ public class CarryService implements CarryManagerAPI {
         if (event.isCancelled()) return false;
 
         if(carryMethod.carryOn(carrier,target)){
-            put(carrierUUID, targetUUID);
+            relationService.put(carrierUUID, targetUUID);
             return true;
         }
         return false;
@@ -154,12 +153,12 @@ public class CarryService implements CarryManagerAPI {
      */
     public boolean drop(Entity target, double power,boolean isForce) {
         UUID targetUUID = target.getUniqueId();
-        if (!mappingCarry.containsKey(targetUUID)) return false;
-        UUID carrierUUID = getCarrierByTarget(targetUUID);
+        if (!relationService.isCarried(targetUUID)) return false;
+        UUID carrierUUID = relationService.getCarrierByTarget(targetUUID);
         Entity carrier = carrierUUID != null ? Bukkit.getEntity(carrierUUID) : null;
 
         if (carrier == null) {
-            remove(carrierUUID, targetUUID);
+            relationService.remove(carrierUUID, targetUUID);
             carryBlockService.remove(targetUUID);
             ChickenState.getInstance().remove(targetUUID);
             return false;
@@ -172,7 +171,7 @@ public class CarryService implements CarryManagerAPI {
         }
 
         carryMethod.drop(carrier,target);
-        remove(carrierUUID, targetUUID);
+        relationService.remove(carrierUUID, targetUUID);
 
         if (carryBlockService.isCarriedBlock(targetUUID)){
             if (isForce){
@@ -199,32 +198,27 @@ public class CarryService implements CarryManagerAPI {
 
         return true;
     }
+
     /**
      * Registers both directions of a carry relationship.
-     *
-     * <p>Callers must keep both maps consistent; prefer {@link #carry(Entity, Entity)}
-     * unless maintaining the mapping manually.
      *
      * @param carrierUUID UUID of the carrying entity
      * @param targetUUID  UUID of the carried entity
      */
+    @Override
     public void put(UUID carrierUUID, UUID targetUUID) {
-        carryMapping.put(carrierUUID, targetUUID);
-        mappingCarry.put(targetUUID, carrierUUID);
+        relationService.put(carrierUUID, targetUUID);
     }
 
     /**
      * Removes both directions of a carry relationship.
      *
-     * <p>Uses conditional map removal so a newer relationship created with the
-     * same UUIDs is not accidentally deleted.
-     *
      * @param carrierUUID UUID of the carrying entity
      * @param targetUUID  UUID of the carried entity
      */
+    @Override
     public void remove(UUID carrierUUID, UUID targetUUID) {
-        carryMapping.remove(carrierUUID, targetUUID);
-        mappingCarry.remove(targetUUID, carrierUUID);
+        relationService.remove(carrierUUID, targetUUID);
     }
 
     /**
@@ -233,10 +227,10 @@ public class CarryService implements CarryManagerAPI {
      * @param carrierUUID UUID of the carrier
      * @return the carried entity's UUID, or {@code null} if the carrier carries nothing
      */
+    @Override
     public UUID getTargetByCarrier(UUID carrierUUID) {
-        return carryMapping.get(carrierUUID);
+        return relationService.getTargetByCarrier(carrierUUID);
     }
-
 
     /**
      * Returns the UUID of the entity carrying {@code targetUUID}.
@@ -244,8 +238,9 @@ public class CarryService implements CarryManagerAPI {
      * @param targetUUID UUID of the carried entity
      * @return the carrier's UUID, or {@code null} if the entity is not carried
      */
+    @Override
     public UUID getCarrierByTarget(UUID targetUUID) {
-        return mappingCarry.get(targetUUID);
+        return relationService.getCarrierByTarget(targetUUID);
     }
 
     /**
@@ -255,9 +250,9 @@ public class CarryService implements CarryManagerAPI {
      * @return the carried entity, or {@code null} if there is no relationship
      *         or the entity is no longer loaded
      */
+    @Override
     public Entity getTargetEntityByCarrier(UUID carrierUUID) {
-        UUID targetUUID = getTargetByCarrier(carrierUUID);
-        return targetUUID != null ? Bukkit.getEntity(targetUUID) : null;
+        return relationService.getTargetEntityByCarrier(carrierUUID);
     }
 
     /**
@@ -267,9 +262,9 @@ public class CarryService implements CarryManagerAPI {
      * @return the carrier entity, or {@code null} if there is no relationship
      *         or the entity is no longer loaded
      */
+    @Override
     public Entity getCarrierEntityByTarget(UUID targetUUID) {
-        UUID carrierUUID = getCarrierByTarget(targetUUID);
-        return carrierUUID != null ? Bukkit.getEntity(carrierUUID) : null;
+        return relationService.getCarrierEntityByTarget(targetUUID);
     }
 
     /**
@@ -278,8 +273,9 @@ public class CarryService implements CarryManagerAPI {
      * @param carrierUUID UUID of the potential carrier
      * @return {@code true} if a carry relationship exists for this carrier
      */
+    @Override
     public boolean isCarrying(UUID carrierUUID) {
-        return carryMapping.containsKey(carrierUUID);
+        return relationService.isCarrying(carrierUUID);
     }
 
     /**
@@ -288,8 +284,9 @@ public class CarryService implements CarryManagerAPI {
      * @param targetUUID UUID of the potential target
      * @return {@code true} if a carry relationship exists for this target
      */
+    @Override
     public boolean isCarried(UUID targetUUID) {
-        return mappingCarry.containsKey(targetUUID);
+        return relationService.isCarried(targetUUID);
     }
 
     /**
@@ -299,8 +296,8 @@ public class CarryService implements CarryManagerAPI {
      * @return {@code true} if the carrier's target is a registered carried block
      */
     public boolean isCarryingBlock(UUID carrierUUID) {
-        if(!isCarrying(carrierUUID)) return false;
-        return carryBlockService.isCarriedBlock(getTargetByCarrier(carrierUUID));
+        if(!relationService.isCarrying(carrierUUID)) return false;
+        return carryBlockService.isCarriedBlock(relationService.getTargetByCarrier(carrierUUID));
     }
 
     /**
@@ -310,7 +307,7 @@ public class CarryService implements CarryManagerAPI {
      * @return {@code true} if the entity is carried and registered as a block
      */
     public boolean isCarriedBlock(UUID targetUUID) {
-        if(!isCarried(targetUUID)) return false;
+        if(!relationService.isCarried(targetUUID)) return false;
         return carryBlockService.isCarriedBlock(targetUUID);
     }
 
@@ -319,16 +316,16 @@ public class CarryService implements CarryManagerAPI {
      *
      * <p>Intended for plugin shutdown; no events are fired.
      */
+    @Override
     public void cleanup() {
-        for (Map.Entry<UUID, UUID> entry : carryMapping.entrySet()) {
+        for (Map.Entry<UUID, UUID> entry : relationService.snapshot().entrySet()) {
             Entity carrier = Bukkit.getEntity(entry.getKey());
             Entity target = Bukkit.getEntity(entry.getValue());
             if (carrier != null && target != null && !carryMethod.isEmpty(carrier)) {
                 carryMethod.drop(carrier,target);
             }
         }
-        carryMapping.clear();
-        mappingCarry.clear();
+        relationService.clear();
     }
 
     /**
@@ -337,8 +334,9 @@ public class CarryService implements CarryManagerAPI {
      * @param uuid     UUID of the entity
      * @param disabled {@code true} to prevent the entity from being carried
      */
+    @Override
     public void setCarryDisabled(UUID uuid, boolean disabled) {
-        carryDisabled.put(uuid, disabled);
+        relationService.setCarryDisabled(uuid, disabled);
     }
 
     /**
@@ -347,8 +345,9 @@ public class CarryService implements CarryManagerAPI {
      * @param uuid UUID of the entity
      * @return {@code true} if carrying is disabled for the entity
      */
+    @Override
     public boolean isCarryDisabled(UUID uuid) {
-        return carryDisabled.getOrDefault(uuid, false);
+        return relationService.isCarryDisabled(uuid);
     }
 
     /**
@@ -364,7 +363,7 @@ public class CarryService implements CarryManagerAPI {
      * @return {@code true} if the carry may proceed
      */
     public boolean checkCarry(Player player, Entity target) {
-        if (isCarryDisabled(target.getUniqueId())) return false;
+        if (relationService.isCarryDisabled(target.getUniqueId())) return false;
 
         Cooldown cooldown = cooldownService.carry();
         if(!cooldown.checkCooldown(player.getUniqueId()) && !player.isOp()){
@@ -407,7 +406,7 @@ public class CarryService implements CarryManagerAPI {
                 notificationService.warn(player, messageService.getMessage("Carry.player-uncarried"));
                 return false;
             }
-            if (isCarryDisabled(targetP.getUniqueId())  && !player.isOp()) {
+            if (relationService.isCarryDisabled(targetP.getUniqueId())  && !player.isOp()) {
                 notificationService.warn(player, messageService.getMessage("Carry.player-uncarried"));
                 return false;
             }
