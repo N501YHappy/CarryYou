@@ -45,9 +45,8 @@ public class CarryBlockUtils {
             ((BlockStateMeta) itemMeta).setBlockState(carriedBlock.blockState());
         }
         itemStack.setItemMeta(itemMeta);
-        String serialized = CarryBlockUtils.serializer(itemStack);
         Item itemEntity = location.getWorld().dropItem(location,itemStack);
-        itemEntity.getPersistentDataContainer().set(CarryYou.CARRIED_BLOCK_KEY, PersistentDataType.STRING,serialized);
+        itemEntity.getPersistentDataContainer().set(CarryYou.CARRIED_BLOCK_KEY, PersistentDataType.INTEGER,1);
         itemEntity.setInvulnerable(true);
     }
 }
