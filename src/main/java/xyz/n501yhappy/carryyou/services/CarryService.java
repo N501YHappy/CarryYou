@@ -17,10 +17,7 @@ import xyz.n501yhappy.carryyou.CarryYou;
 import xyz.n501yhappy.carryyou.configs.ConfigLoader;
 import xyz.n501yhappy.carryyou.models.CarriedBlock;
 import xyz.n501yhappy.carryyou.services.carryservice.CarryRelationService;
-import xyz.n501yhappy.carryyou.utils.BlockSerializer;
-import xyz.n501yhappy.carryyou.utils.CarryMethod;
-import xyz.n501yhappy.carryyou.utils.Checkers;
-import xyz.n501yhappy.carryyou.utils.Cooldown;
+import xyz.n501yhappy.carryyou.utils.*;
 import xyz.n501yhappy.carryyou.utils.methods.RideMethod;
 import xyz.n501yhappy.carryyou.utils.state.ChickenState;
 
@@ -176,21 +173,11 @@ public class CarryService implements CarryManagerAPI {
         if (carryBlockService.isCarriedBlock(targetUUID)){
             if (isForce){
                 CarriedBlock carriedBlock = carryBlockService.get(targetUUID);
-                ItemStack itemStack = new ItemStack(carriedBlock.material());
-                ItemMeta itemMeta = itemStack.getItemMeta();
-                if (itemMeta instanceof BlockStateMeta){
-                    ((BlockStateMeta) itemMeta).setBlockState(carriedBlock.blockState());
-                }
-                itemStack.setItemMeta(itemMeta);
-                String serialized = BlockSerializer.serializer(itemStack);
-                Location location = target.getLocation();
-                Item itemEntity = location.getWorld().dropItem(location,itemStack);
-                itemEntity.getPersistentDataContainer().set(CarryYou.CARRIED_BLOCK_KEY, PersistentDataType.STRING,serialized);
-                itemEntity.setInvulnerable(true);
+                CarryBlockUtils.dropAsItem(carriedBlock,target.getLocation());
             }
             carryBlockService.remove(targetUUID);
         }else {
-            Vector vec = calcVector(carrier.getVelocity(), carrier.getLocation(),power);
+            Vector vec = ThrowVector.calcVector(carrier.getVelocity(), carrier.getLocation(),power);
             target.setVelocity(vec);
             ChickenState.getInstance().onDrop(carrier,target);
         }
@@ -415,31 +402,4 @@ public class CarryService implements CarryManagerAPI {
         return true;
     }
 
-    /**
-     * Builds a throw vector from the carrier's view direction.
-     *
-     * <p>Minecraft yaw is clockwise from south and differs from the standard
-     * mathematical coordinate system, so yaw is negated. Pitch is the vertical
-     * head rotation. Any existing velocity is added to the result afterwards.
-     *
-     * @param speed base velocity to add to the throw vector, may be {@code null}
-     * @param loc   location whose yaw and pitch define the throw direction
-     * @param power multiplier applied to the throw vector
-     * @return the resulting velocity
-     */
-    private Vector calcVector(Vector speed, Location loc,double power){
-        double phi = Math.toRadians(90 + loc.getPitch()); // 90 - (-pitch)
-        double theta = Math.toRadians(-loc.getYaw());
-        Vector result = new Vector();
-        double x = Math.cos(theta)*Math.sin(phi);
-        double z = Math.cos(phi);
-        double y = Math.sin(theta)*Math.sin(phi);
-
-        result.setX(y);
-        result.setY(z);
-        result.setZ(x);
-        result.multiply(power);
-        if(speed != null) result.add(speed);
-        return result;
-    }
 }
