@@ -2,7 +2,11 @@ package xyz.n501yhappy.carryyou.utils;
 
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.slf4j.LoggerFactory;
 import xyz.n501yhappy.carryyou.services.NotificationService;
+
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * 用来向控制台输出东西的工具类
@@ -11,10 +15,12 @@ import xyz.n501yhappy.carryyou.services.NotificationService;
  * 使纯工具类无需接收 logger 依赖即可记录日志。
  */
 public class CarryLogger {
+    private static final org.slf4j.Logger log = LoggerFactory.getLogger(CarryLogger.class);
     public static CarryLogger instance;
 
     private final CommandSender sender;
     private final NotificationService notificationService;
+    private final Logger logger;
 
     /**
      * 创建对象
@@ -22,10 +28,11 @@ public class CarryLogger {
      * @param plugin              所属插件，用于解析控制台发送者
      * @param notificationService 用于格式化并投递消息的服务
      */
-    public CarryLogger(JavaPlugin plugin, NotificationService notificationService){
+    public CarryLogger(JavaPlugin plugin, NotificationService notificationService,Logger logger){
         instance = this;
         this.sender = plugin.getServer().getConsoleSender();
         this.notificationService = notificationService;
+        this.logger = logger;
     }
 
     /**
@@ -54,6 +61,6 @@ public class CarryLogger {
      */
     public static void error(String message,Throwable error){
         instance.notificationService.error(instance.sender, message);
-        error.printStackTrace();
+        instance.logger.log(Level.SEVERE,error,() -> message);
     }
 }

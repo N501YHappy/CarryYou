@@ -46,7 +46,7 @@ public final class CarryYou extends JavaPlugin {
 
         messageService = new MessageService();
         notificationService = new NotificationService();
-        new CarryLogger(this, notificationService);
+        new CarryLogger(this, notificationService,getLogger());
 
         try {
             Version.init(getLogger());
