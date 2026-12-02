@@ -16,12 +16,6 @@ public class StateEffector implements Runnable { //用于给予玩家特殊状�
     private final ChickenState chickenState = ChickenState.getInstance();
     private final int duration;
 
-    /**
-     * Creates the runnable.
-     *
-     * @param plugin   owning plugin, used for entity scheduling
-     * @param duration effect duration in ticks
-     */
     public StateEffector(Plugin plugin, int duration) {
         this.plugin = plugin;
         this.duration = duration;

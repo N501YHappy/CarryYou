@@ -19,12 +19,6 @@ public class CarryCleanupListener implements Listener { //这个监听器是为�
     private final CarryService carryService;
     private final BreakService breakService;
 
-    /**
-     * Creates the listener.
-     *
-     * @param carryService carry service
-     * @param breakService break-free progress tracker
-     */
     public CarryCleanupListener(CarryService carryService, BreakService breakService) {
         this.carryService = carryService;
         this.breakService = breakService;

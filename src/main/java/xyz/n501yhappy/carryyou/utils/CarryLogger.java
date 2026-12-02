@@ -5,11 +5,10 @@ import org.bukkit.plugin.java.JavaPlugin;
 import xyz.n501yhappy.carryyou.services.NotificationService;
 
 /**
- * Static logging facade used across the plugin.
+ * 用来向控制台输出东西的工具类
  *
- * <p>The single instance is created by the plugin composition root during
- * {@code onLoad}. The static helpers are kept for convenience so that pure
- * utility classes can log without receiving a logger dependency.
+ * <p>唯一实例由插件组合根在 {@code onLoad} 期间创建。保留静态辅助方法是为了方便，
+ * 使纯工具类无需接收 logger 依赖即可记录日志。
  */
 public class CarryLogger {
     public static CarryLogger instance;
@@ -18,10 +17,10 @@ public class CarryLogger {
     private final NotificationService notificationService;
 
     /**
-     * Creates the facade and registers it as the static instance.
+     * 创建对象
      *
-     * @param plugin              owning plugin, used to resolve the console sender
-     * @param notificationService service used to format and deliver messages
+     * @param plugin              所属插件，用于解析控制台发送者
+     * @param notificationService 用于格式化并投递消息的服务
      */
     public CarryLogger(JavaPlugin plugin, NotificationService notificationService){
         instance = this;
@@ -30,28 +29,28 @@ public class CarryLogger {
     }
 
     /**
-     * Logs an informational message to the console.
+     * 向控制台记录一条信息性消息
      *
-     * @param message message text
+     * @param message 消息文本
      */
     public static void info(String message){
         instance.notificationService.info(instance.sender, message);
     }
 
     /**
-     * Logs a warning to the console.
+     * 向控制台记录一条警告
      *
-     * @param message message text
+     * @param message 消息文本
      */
     public static void warn(String message){
         instance.notificationService.warn(instance.sender, message);
     }
 
     /**
-     * Logs an error to the console and prints the stack trace.
+     * 向控制台记录一条错误并打印堆栈跟踪
      *
-     * @param message message text
-     * @param error   throwable whose stack trace should be printed
+     * @param message 消息文本
+     * @param error   应打印其堆栈跟踪的 throwable
      */
     public static void error(String message,Throwable error){
         instance.notificationService.error(instance.sender, message);

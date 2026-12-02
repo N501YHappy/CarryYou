@@ -18,12 +18,6 @@ public class VersionCheck {
     private final Plugin plugin;
     private final MessageService messageService;
 
-    /**
-     * Creates the version checker.
-     *
-     * @param plugin         owning plugin, used to read the current version
-     * @param messageService localized message resolver
-     */
     public VersionCheck(Plugin plugin, MessageService messageService) {
         this.plugin = plugin;
         this.messageService = messageService;

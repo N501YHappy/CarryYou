@@ -20,14 +20,6 @@ public class BreakListener implements Listener {
     private final MessageService messageService;
     private final BreakService breakService;
 
-    /**
-     * Creates the listener.
-     *
-     * @param carryService        carry service
-     * @param notificationService message delivery service
-     * @param messageService      localized message resolver
-     * @param breakService        break-free progress tracker
-     */
     public BreakListener(CarryService carryService,
                          NotificationService notificationService,
                          MessageService messageService,

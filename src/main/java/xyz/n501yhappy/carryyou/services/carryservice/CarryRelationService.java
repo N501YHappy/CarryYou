@@ -7,9 +7,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Stores carry relationships
- */
 public class CarryRelationService {
     private final Map<UUID,UUID> carryMapping = new ConcurrentHashMap<>(); // carrier -> target
     private final Map<UUID,UUID> mappingCarry = new ConcurrentHashMap<>(); // target -> carrier (reverse lookup)

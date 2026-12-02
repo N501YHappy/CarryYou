@@ -33,16 +33,6 @@ public final class ConfigLoader {
     private ConfigLoader() {
     }
 
-    /**
-     * Loads the main config and language file into the static fields.
-     *
-     * <p>Saves the default resources when missing, falls back to {@code en_us}
-     * for unknown locales, translates {@code &} color codes, and normalizes
-     * world and entity name casing.
-     *
-     * @param plugin          plugin whose data folder and config are used
-     * @param message_service service receiving the loaded language configuration
-     */
     public static void load(JavaPlugin plugin, MessageService message_service) {
         plugin.saveDefaultConfig();
         plugin.reloadConfig();
@@ -95,34 +85,15 @@ public final class ConfigLoader {
         }
     }
 
-    /**
-     * Reloads the configuration.
-     *
-     * @param plugin          plugin whose data folder and config are used
-     * @param message_service service receiving the loaded language configuration
-     * @see #load(JavaPlugin, MessageService)
-     */
     public static void reload(JavaPlugin plugin, MessageService message_service) {
         load(plugin, message_service);
     }
 
-    /**
-     * Translates {@code &}-style color codes to section-sign codes.
-     *
-     * @param text raw text, may be {@code null}
-     * @return the translated text, or an empty string for {@code null}
-     */
     private static String translateColors(String text) {
         if (text == null) return "";
         return ChatColor.translateAlternateColorCodes('&', text);
     }
 
-    /**
-     * Checks whether a bundled language file exists for the locale.
-     *
-     * @param locale lower-case locale code
-     * @return {@code true} for {@code en_us} or {@code zh_cn}
-     */
     private static boolean isValidLocale(String locale) {
         return locale.equals("en_us") || locale.equals("zh_cn");
     }

@@ -11,91 +11,84 @@ import xyz.n501yhappy.carryyou.configs.ConfigLoader;
 import xyz.n501yhappy.carryyou.utils.Misc;
 
 /**
- * Sends formatted, colored messages and titles to players or the console.
- *
- * <p>On Paper servers messages are delivered as Adventure components. On
- * Spigot, console output is converted to ANSI and player output to legacy
- * section-sign text.
- *
- * <p>The prefix is read from {@link ConfigLoader} on every message, so
- * configuration reloads take effect immediately.
+ * 向玩家或控制台发送格式化、带颜色的消息和标题。
  */
 public class NotificationService {
 
     /**
-     * Creates the service.
+     * 创建该服务。
      */
     public NotificationService(){
     }
 
     /**
-     * Sends an informational message.
+     * 发送一条提示性消息
      *
-     * @param sender  recipient
-     * @param message message text, may contain color codes
+     * @param sender  接收者
+     * @param message 消息文本，可包含颜色代码
      */
     public void info(CommandSender sender, String message){
         send(sender, ConfigLoader.prefix + "§a " + message);
     }
 
     /**
-     * Sends a formatted informational message.
+     * 发送一条格式化的提示性消息
      *
-     * @param sender  recipient
-     * @param message format string
-     * @param vars    arguments for {@link String#format(String, Object...)}
+     * @param sender  接收者
+     * @param message 格式字符串
+     * @param vars    {@link String#format(String, Object...)} 的参数
      */
     public void info(CommandSender sender, String message, Object... vars){
         info(sender, String.format(message, vars));
     }
 
     /**
-     * Sends a warning message.
+     * 发送一条警告消息
      *
-     * @param sender  recipient
-     * @param message message text, may contain color codes
+     * @param sender  接收者
+     * @param message 消息文本，可包含颜色代码
      */
     public void warn(CommandSender sender, String message){
         send(sender, ConfigLoader.prefix + "§6 " + message);
     }
 
     /**
-     * Sends a formatted warning message.
+     * 发送一条格式化的警告消息
      *
-     * @param sender  recipient
-     * @param message format string
-     * @param vars    arguments for {@link String#format(String, Object...)}
+     * @param sender  接收者
+     * @param message 格式字符串
+     * @param vars    {@link String#format(String, Object...)} 的参数
      */
     public void warn(CommandSender sender, String message, Object... vars){
         warn(sender, String.format(message, vars));
     }
 
     /**
-     * Sends an error message.
+     * 发送一条错误消息
      *
-     * @param sender  recipient
-     * @param message message text, may contain color codes
+     * @param sender  接收者
+     * @param message 消息文本，可包含颜色代码
      */
     public void error(CommandSender sender, String message){
         send(sender, ConfigLoader.prefix + "§c " + message);
     }
 
     /**
-     * Sends a formatted error message.
+     * 发送一条格式化的错误消息
      *
-     * @param sender  recipient
-     * @param message format string
-     * @param vars    arguments for {@link String#format(String, Object...)}
+     * @param sender  接收者
+     * @param message 格式字符串
+     * @param vars    {@link String#format(String, Object...)} 的参数
      */
     public void error(CommandSender sender, String message, Object... vars){
         error(sender, String.format(message, vars));
     }
 
     /**
-     * Delivers a legacy-formatted message using the platform-appropriate encoding.
+     * 发信息
      *
-     * @param sender        recipient
-     * @param legacyMessage message using section-sign color codes
+     * @param sender        接收者
+     * @param legacyMessage 使用分节符颜色代码的消息
      */
     private void send(CommandSender sender, String legacyMessage){
         Component component = LegacyComponentSerializer.legacySection()
@@ -114,14 +107,14 @@ public class NotificationService {
     }
 
     /**
-     * Shows a title and subtitle to a player.
+     * 向玩家显示标题和副标题
      *
-     * @param player   recipient
-     * @param title    main title text, may contain color codes
-     * @param subtitle subtitle text, may contain color codes
-     * @param fadeIn   fade-in time in ticks
-     * @param stay     stay time in ticks
-     * @param fadeOut  fade-out time in ticks
+     * @param player   接收者
+     * @param title    主标题
+     * @param subtitle 副标题
+     * @param fadeIn   淡入时间
+     * @param stay     停留时间
+     * @param fadeOut  淡出时间
      */
     public void title(Player player, String title, String subtitle, int fadeIn, int stay, int fadeOut){
         Title titleComponent = Title.title(

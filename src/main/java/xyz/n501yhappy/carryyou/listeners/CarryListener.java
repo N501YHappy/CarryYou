@@ -45,13 +45,6 @@ public class CarryListener implements Listener {
     private static final double MAX_RAY_DISTANCE = 3;
     private static final double MAX_RAY_DISTANCE_CREATIVE = MAX_RAY_DISTANCE + 2;
 
-    /**
-     * Creates the listener.
-     *
-     * @param carryService      carry service
-     * @param carryBlockService carried block snapshot store
-     * @param cooldownService   cooldown trackers
-     */
     public CarryListener(CarryService carryService,
                          CarryBlockService carryBlockService,
                          CooldownService cooldownService) {

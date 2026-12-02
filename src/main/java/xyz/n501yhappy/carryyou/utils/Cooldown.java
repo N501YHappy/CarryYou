@@ -19,43 +19,43 @@ public class Cooldown {
     private final IntSupplier duration;
 
     /**
-     * Creates a cooldown tracker with a fixed duration.
+     * 创建一个冷却对象
      *
-     * @param cooldown cooldown duration in milliseconds
+     * @param cooldown 以毫秒为单位的冷却
      */
     public Cooldown(int cooldown){
         this(() -> cooldown);
     }
 
     /**
-     * Creates a cooldown tracker whose duration is read on every check.
+     * 创建一个冷却对象
      *
-     * @param duration supplier for the cooldown duration in milliseconds
+     * @param duration 用一个毫秒为单位的冷却的供给者创建
      */
     public Cooldown(IntSupplier duration){
         this.duration = duration;
     }
 
     /**
-     * Checks whether the UUID is allowed to act again.
+     * 检查是否完成冷却
      *
-     * @param uuid UUID to check
-     * @return {@code true} if no cooldown was recorded or the cooldown has elapsed
+     * @param uuid 要被查的
+     * @return {@code true} 如果完成冷却
      */
     public boolean checkCooldown(UUID uuid){
         long now = System.currentTimeMillis();
         Long last = last_action.get(uuid);
 
-        if (last == null) { // first use has no cooldown
+        if (last == null) { // 第一次没有
             return true;
         }
         return (now - last >= duration.getAsInt());
     }
 
     /**
-     * Starts (or restarts) the cooldown for a UUID.
+     * 开始一个人的冷却
      *
-     * @param uuid UUID whose cooldown should be refreshed
+     * @param uuid UUID 被开始的人
      */
     public void updateCooldown(UUID uuid){
         long now = System.currentTimeMillis();
@@ -63,10 +63,10 @@ public class Cooldown {
     }
 
     /**
-     * Returns the remaining cooldown time.
+     * 返回剩下时间
      *
-     * @param uuid UUID to query
-     * @return remaining time in milliseconds, never negative; {@code 0} if ready
+     * @param uuid 被查的人
+     * @return 返回一个非负的生育秒数 返回 {@code 0} 如果完成冷却
      */
     public Integer getRemains(UUID uuid){
         Long last = last_action.get(uuid);

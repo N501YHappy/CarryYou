@@ -16,28 +16,6 @@ import java.io.ByteArrayOutputStream;
 import java.util.Base64;
 
 public class CarryBlockUtils {
-    public static String serializer(ItemStack itemStack){
-        try (ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-             BukkitObjectOutputStream bukkitStream = new BukkitObjectOutputStream(outputStream)){
-            bukkitStream.writeObject(itemStack);
-            bukkitStream.flush();
-            return Base64.getEncoder().encodeToString(outputStream.toByteArray());
-        } catch (Exception e) {
-            CarryLogger.error("Failed to serialize item",e);
-            throw new IllegalStateException(e);
-        }
-    }
-
-    public static ItemStack deserializer(String base64String){
-        try (ByteArrayInputStream inputStream = new ByteArrayInputStream(Base64.getDecoder().decode(base64String));
-             BukkitObjectInputStream bukkitStream = new BukkitObjectInputStream(inputStream)){
-            inputStream.readAllBytes();
-            return (ItemStack) bukkitStream.readObject();
-        } catch (Exception e) {
-            CarryLogger.error("Failed to deserialize item",e);
-            throw new IllegalStateException(e);
-        }
-    }
     public static void dropAsItem(CarriedBlock carriedBlock,Location location){
         ItemStack itemStack = new ItemStack(carriedBlock.material());
         ItemMeta itemMeta = itemStack.getItemMeta();

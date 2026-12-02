@@ -22,12 +22,6 @@ public class PickCarriedBlock implements Listener {
     private final CarryService carryService;
     private final CarryBlockService carryBlockService;
 
-    /**
-     * Creates the listener.
-     *
-     * @param carryService      carry service
-     * @param carryBlockService carried block snapshot store
-     */
     public PickCarriedBlock(CarryService carryService, CarryBlockService carryBlockService) {
         this.carryService = carryService;
         this.carryBlockService = carryBlockService;
