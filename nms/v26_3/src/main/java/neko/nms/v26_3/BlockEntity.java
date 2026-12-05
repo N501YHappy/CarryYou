@@ -1,6 +1,6 @@
-package carryyou.nms.v26_3;
+package neko.nms.v26_3;
 
-import carryyou.nms.entitys.BlockEntityImpl;
+import neko.nms.entitys.BlockEntityImpl;
 import net.minecraft.core.Rotations;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
@@ -30,7 +30,7 @@ public class BlockEntity extends ArmorStand implements BlockEntityImpl {
         this.player = player;
         this.itemStack = block;
         Location location = player.getLocation();
-        setPos(location.x(), location.y(), location.z());
+        setPos(location.getX(), location.getY(), location.getZ());
 
         // 26.3 移除了 ItemStack.fromBukkitCopy，改用 CraftItemStack.asNMSCopy
         setItemSlot(EquipmentSlot.HEAD, CraftItemStack.asNMSCopy(this.itemStack));
@@ -81,7 +81,8 @@ public class BlockEntity extends ArmorStand implements BlockEntityImpl {
 
     @Override
     public UUID getUniqueId() {
-        return getBukkitEntity().getUniqueId();
+        // 用 Entity 的静态类型调用,避免绑定到 Paper 26.3 中 LivingEntity
+        return ((net.minecraft.world.entity.Entity) this).getBukkitEntity().getUniqueId();
     }
 
     @Override
@@ -97,7 +98,7 @@ public class BlockEntity extends ArmorStand implements BlockEntityImpl {
     @Override
     public Entity get(Location location) {
         if (!summoned) summon(location);
-        return getBukkitEntity();
+        return ((net.minecraft.world.entity.Entity) this).getBukkitEntity();
     }
 
     private boolean summon(Location location) {

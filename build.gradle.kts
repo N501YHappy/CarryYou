@@ -88,9 +88,8 @@ tasks {
     }
     shadowJar {
         relocate("adapts.impl", "xyz.n501yhappy.carryyou.adapts")
-        relocate("carryyou", "xyz.n501yhappy.carryyou"){
-            skipStringConstants = true
-        }
+        relocate("neko.nms", "xyz.n501yhappy.carryyou.nms")
+
     }
 
     processResources {

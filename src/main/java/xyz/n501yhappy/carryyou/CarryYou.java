@@ -1,7 +1,7 @@
 package xyz.n501yhappy.carryyou;
 
 import carryyou.api.CarryyouAPI;
-import carryyou.nms.NMSLoader;
+import neko.nms.NMSLoader;
 import java.util.logging.Level;
 
 import org.bukkit.NamespacedKey;

@@ -1,16 +1,13 @@
-package carryyou.nms.v1_21_R7;
+package neko.nms.v1_21_R7;
 
-import carryyou.nms.entitys.BlockEntityImpl;
+import neko.nms.entitys.BlockEntityImpl;
 import net.minecraft.core.Rotations;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
 import org.bukkit.Location;
 import org.bukkit.craftbukkit.CraftWorld;
 import org.bukkit.entity.Entity;
@@ -31,7 +28,7 @@ public class BlockEntity extends ArmorStand implements BlockEntityImpl {
         this.player = player;
         this.itemStack = block;
         Location location = player.getLocation();
-        setPos(location.x(), location.y(), location.z());
+        setPos(location.getX(), location.getY(), location.getZ());
 
         setItemSlot(EquipmentSlot.HEAD, net.minecraft.world.item.ItemStack.fromBukkitCopy(this.itemStack));
 

@@ -1,4 +1,4 @@
-package carryyou.nms.entitys;
+package neko.nms.entitys;
 
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;

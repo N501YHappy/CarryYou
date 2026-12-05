@@ -1,4 +1,4 @@
-package carryyou.nms;
+package neko.nms;
 
 import org.bukkit.Bukkit;
 

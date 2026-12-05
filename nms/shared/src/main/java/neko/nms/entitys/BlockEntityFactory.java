@@ -1,6 +1,6 @@
-package carryyou.nms.entitys;
+package neko.nms.entitys;
 
-import carryyou.nms.NMSLoader;
+import neko.nms.NMSLoader;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
