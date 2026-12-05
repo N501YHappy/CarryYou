@@ -54,6 +54,7 @@ public class NMSLoader {
         put("26.1", "v26_1");
         put("26.1.1", "v26_1");
         put("26.1.2", "v26_1");
+        put("26.3", "v26_3");
     }};
 
     public static boolean isLoaded() {

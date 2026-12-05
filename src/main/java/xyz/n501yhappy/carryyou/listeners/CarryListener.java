@@ -31,6 +31,7 @@ import xyz.n501yhappy.carryyou.models.CarriedBlock;
 import xyz.n501yhappy.carryyou.services.CarryBlockService;
 import xyz.n501yhappy.carryyou.services.CarryService;
 import xyz.n501yhappy.carryyou.services.CooldownService;
+import xyz.n501yhappy.carryyou.utils.CarryBlockUtils;
 import xyz.n501yhappy.carryyou.utils.Cooldown;
 import xyz.n501yhappy.carryyou.utils.state.ChickenState;
 
@@ -128,7 +129,7 @@ public class CarryListener implements Listener {
             if (carriedBlock != null) {
                 carryBlockService.remove(carrier.getUniqueId());
                 carrier.remove();
-                applyCarriedBlock(carriedSource, carriedBlock);
+                CarryBlockUtils.applyCarriedBlock(carriedSource, carriedBlock);
             }
         }
     }
@@ -238,7 +239,7 @@ public class CarryListener implements Listener {
             return;
         }
 
-        applyCarriedBlock(target_block,carried_block);
+        CarryBlockUtils.applyCarriedBlock(target_block,carried_block);
 
         carryBlockService.remove(carried);
         event.setCancelled(true);
@@ -275,31 +276,4 @@ public class CarryListener implements Listener {
         if(result == null) return null;
         return result.getHitBlock();
     }
-
-    private void applyCarriedBlock(Block block, CarriedBlock carriedBlock) {
-        block.setType(carriedBlock.material(), false);
-
-        BlockState state = block.getState();
-        BlockState source = carriedBlock.blockState();
-
-        if (state instanceof org.bukkit.block.Chest dstChest && source instanceof org.bukkit.block.Chest srcChest) {
-            dstChest.getBlockInventory().setContents(srcChest.getBlockInventory().getContents());
-        } else if (state instanceof Furnace dstFurnace && source instanceof Furnace srcFurnace) {
-            dstFurnace.getInventory().setContents(srcFurnace.getInventory().getContents());
-            dstFurnace.setBurnTime(srcFurnace.getBurnTime());
-            dstFurnace.setCookTime(srcFurnace.getCookTime());
-            dstFurnace.setCookTimeTotal(srcFurnace.getCookTimeTotal());
-        } else if (state instanceof Sign dstSign && source instanceof Sign srcSign) {
-            String[] lines = srcSign.getLines();
-            for (int i = 0; i < lines.length; i++) {
-                dstSign.setLine(i, lines[i]);
-            }
-            dstSign.setColor(srcSign.getColor());
-            dstSign.setGlowingText(srcSign.isGlowingText());
-        } else if (state instanceof org.bukkit.block.ShulkerBox dstShulker && source instanceof org.bukkit.block.ShulkerBox srcShulker) {
-            dstShulker.getInventory().setContents(srcShulker.getInventory().getContents());
-        }
-
-    }
-
 }

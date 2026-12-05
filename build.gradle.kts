@@ -1,6 +1,6 @@
 plugins {
     java
-    id("com.gradleup.shadow") version "9.3.0"
+    id("com.gradleup.shadow") version "9.0.0-beta4"
     id("xyz.jpenilla.run-paper") version "3.0.2"
     id("io.papermc.paperweight.userdev") version "2.0.0-beta.21" apply false
 }
@@ -40,11 +40,28 @@ dependencies {
 
     File("nms").listFiles()?.forEach { file ->
         if (File(file, "build.gradle.kts").exists()) {
-            implementation(project(":nms:${file.name}"))
+            if(file.name.startsWith("v26")){
+                implementation(project(":nms:${file.name}",configuration = "shadowRuntimeElements"))
+            }else if(file.name.equals("shared")){
+                implementation(project(":nms:${file.name}"))
+            }else {
+                implementation(project(":nms:${file.name}",configuration = "reobf"))
+            }
         }
     }
 }
 
+val reobfAll = tasks.register("reobfAll"); //强制触发所有nms版本的reobf
+
+subprojects {
+    afterEvaluate {
+        tasks.findByPath("reobf")?.let { reobfTask ->
+            reobfAll.configure {
+                dependsOn(reobfTask)
+            }
+        }
+    }
+}
 java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(21)
@@ -57,6 +74,10 @@ subprojects {
     tasks.withType<JavaCompile>().configureEach {
         options.release = 17
     }
+}
+tasks.named("assemble").configure {
+    dependsOn(tasks.named("shadowJar"))
+    dependsOn(tasks.named("reobfAll"))
 }
 tasks {
     runServer {

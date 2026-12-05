@@ -8,16 +8,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Stores snapshots of blocks that are currently being carried.
- *
- * <p>Carried blocks are represented by a temporary entity (see the NMS module).
- * The snapshot is keyed by that entity's UUID so the original block data and
- * inventory contents can be restored when the block is placed again.
- *
- * <p>Instances are created by the plugin composition root and injected into
- * every consumer.
- */
 public class CarryBlockService {
     private final Map<UUID, CarriedBlock> carriedBlocks = new ConcurrentHashMap<>();
 
