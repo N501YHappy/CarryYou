@@ -24,11 +24,13 @@ import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import xyz.n501yhappy.carryyou.configs.ConfigLoader;
 import xyz.n501yhappy.carryyou.models.CarriedBlock;
+import xyz.n501yhappy.carryyou.models.CarryTarget;
 import xyz.n501yhappy.carryyou.services.CarryBlockService;
 import xyz.n501yhappy.carryyou.services.CarryService;
 import xyz.n501yhappy.carryyou.services.CooldownService;
 import xyz.n501yhappy.carryyou.utils.CarryBlockUtils;
 import xyz.n501yhappy.carryyou.utils.Cooldown;
+import xyz.n501yhappy.carryyou.utils.TargetTrace;
 import xyz.n501yhappy.carryyou.utils.state.ChickenState;
 
 import java.util.UUID;
@@ -38,9 +40,6 @@ public class CarryListener implements Listener {
     private final CarryBlockService carryBlockService;
     private final Cooldown carryCooldown;
     private final Cooldown actionCooldown;
-
-    private static final double MAX_RAY_DISTANCE = 3;
-    private static final double MAX_RAY_DISTANCE_CREATIVE = MAX_RAY_DISTANCE + 2;
 
     public CarryListener(CarryService carryService,
                          CarryBlockService carryBlockService,
@@ -85,21 +84,21 @@ public class CarryListener implements Listener {
         }
         if (player.getGameMode() == GameMode.SPECTATOR) return;
         if (carryService.isCarrying(player.getUniqueId()))  return;
-        Object target = getTargetEntity(player);
 
-        if(target == null) target = getTargetBlock(player);
-        if(target == null) return;
+        CarryTarget target = TargetTrace.traceResult(player);
 
-        Entity carrier;
-        CarriedBlock carriedBlock = null;
+        if (target == null) return;
+
+        Entity carried;
         Block carriedSource = null;
+        CarriedBlock carriedBlock = null;
 
-        if (target instanceof Entity){
-            if (!isValidTarget(player, (Entity) target)) return;
-            if (!carryService.checkCarry(player, (Entity) target)) return;
-            carrier = (Entity) target;
+        if (target instanceof CarryTarget.EntityTarget){
+            carried = ((CarryTarget.EntityTarget) target).entity();
+            if (!isValidTarget(player, carried)) return;
+            if (!carryService.checkCarry(player, carried)) return;
         }else {
-            Block block = (Block) target;
+            Block block = ((CarryTarget.BlockTarget) target).block();
             carriedSource = block;
             if(!isValidBlock(block)) return;
 
@@ -111,20 +110,20 @@ public class CarryListener implements Listener {
             BlockEntityImpl blockEntity = BlockEntityFactory.getInstance().create(player,itemStack);
             if (blockEntity == null) return;
 
-            carrier = blockEntity.get(block.getLocation());
+            carried = blockEntity.get(block.getLocation());
 
             carriedBlock = new CarriedBlock(player.getUniqueId(),block);
 
             block.setType(Material.AIR);
-            carryBlockService.register(carrier.getUniqueId(), carriedBlock);
+            carryBlockService.register(carried.getUniqueId(), carriedBlock);
 
         }
 
         event.setCancelled(true);
-        if (!handlePickup(player, carrier)){
+        if (!handlePickup(player, carried)){
             if (carriedBlock != null) {
-                carryBlockService.remove(carrier.getUniqueId());
-                carrier.remove();
+                carryBlockService.remove(carried.getUniqueId());
+                carried.remove();
                 CarryBlockUtils.applyCarriedBlock(carriedSource, carriedBlock);
             }
         }
@@ -242,34 +241,5 @@ public class CarryListener implements Listener {
         carryService.remove(player.getUniqueId(),carried);
         ChickenState.getInstance().remove(carried);
         actionCooldown.updateCooldown(player.getUniqueId());
-    }
-
-
-    private RayTraceResult traceResult(Player player){
-        Location eyeLocation = player.getEyeLocation();
-        Vector direction = eyeLocation.getDirection();
-
-        RayTraceResult result = player.getWorld().rayTrace(
-                eyeLocation,
-                direction,
-                (player.getGameMode() == GameMode.CREATIVE ? MAX_RAY_DISTANCE_CREATIVE : MAX_RAY_DISTANCE),
-                FluidCollisionMode.NEVER,
-                true,
-                0.1,
-                entity -> !entity.equals(player) && !entity.isDead()
-        );
-        return result;
-    }
-
-    private Entity getTargetEntity(Player player) {
-        RayTraceResult result = traceResult(player);
-        if(result == null) return null;
-        return result.getHitEntity();
-    }
-
-    private Block getTargetBlock(Player player) {
-        RayTraceResult result = traceResult(player);
-        if(result == null) return null;
-        return result.getHitBlock();
     }
 }
