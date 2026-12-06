@@ -91,7 +91,6 @@ public class CarryListener implements Listener {
 
         Entity carried;
         Block carriedSource = null;
-        CarriedBlock carriedBlock = null;
 
         if (target instanceof CarryTarget.EntityTarget){
             carried = ((CarryTarget.EntityTarget) target).entity();
@@ -102,29 +101,14 @@ public class CarryListener implements Listener {
             carriedSource = block;
             if(!isValidBlock(block)) return;
 
-            BlockBreakEvent break_event = new BlockBreakEvent(block,player);
-            Bukkit.getServer().getPluginManager().callEvent(break_event);
-            if (break_event.isCancelled()) return;
-
-            ItemStack itemStack= new ItemStack(block.getType());
-            BlockEntityImpl blockEntity = BlockEntityFactory.getInstance().create(player,itemStack);
-            if (blockEntity == null) return;
-
-            carried = blockEntity.get(block.getLocation());
-
-            carriedBlock = new CarriedBlock(player.getUniqueId(),block);
-
-            block.setType(Material.AIR);
-            carryBlockService.register(carried.getUniqueId(), carriedBlock);
-
+            carried = carryBlockService.carryUp(player,block);
+            if (carried == null) return;
         }
 
         event.setCancelled(true);
         if (!handlePickup(player, carried)){
-            if (carriedBlock != null) {
-                carryBlockService.remove(carried.getUniqueId());
-                carried.remove();
-                CarryBlockUtils.applyCarriedBlock(carriedSource, carriedBlock);
+            if (carriedSource != null) {
+                carryBlockService.rollback(carried, carriedSource);
             }
         }
     }
@@ -213,33 +197,18 @@ public class CarryListener implements Listener {
         if (!actionCooldown.checkCooldown(player.getUniqueId())) return;
         if(block == null) return;
         UUID carried = carryService.getTargetByCarrier(player.getUniqueId());
-        Block target_block = player.getWorld().getBlockAt(block.getLocation().add(face.getDirection()));
 
-        BlockPlaceEvent place_event = new BlockPlaceEvent(
-                target_block,
-                target_block.getState(),
-                block,
-                player.getInventory().getItemInMainHand(),
-                player,
-                true,
-                EquipmentSlot.HAND
-        );
-        Bukkit.getServer().getPluginManager().callEvent(place_event);
-        if (place_event.isCancelled()) return;
+        CarryBlockService.DropResult dropResult = carryBlockService.drop(player, carried, block, face);
 
-        CarriedBlock carried_block = carryBlockService.get(carried);
-        if (carried_block == null) {
-            carryBlockService.remove(carried);
-            carryService.remove(player.getUniqueId(), carried);
-            return;
+        switch (dropResult){
+            case SUCCESS -> {
+                event.setCancelled(true);
+                carryService.remove(player.getUniqueId(), carried);
+                ChickenState.getInstance().remove(carried);
+                actionCooldown.updateCooldown(player.getUniqueId());
+            }
+            case NOT_EXISTS -> carryService.remove(player.getUniqueId(), carried);
+            case CANCELLED -> { }
         }
-
-        CarryBlockUtils.applyCarriedBlock(target_block,carried_block);
-
-        carryBlockService.remove(carried);
-        event.setCancelled(true);
-        carryService.remove(player.getUniqueId(),carried);
-        ChickenState.getInstance().remove(carried);
-        actionCooldown.updateCooldown(player.getUniqueId());
     }
 }
