@@ -21,6 +21,23 @@ import java.util.Base64;
 
 public class CarryBlockUtils {
 
+    /**
+     * 把携带中的方块还原到世界中的指定方块位置。
+     *
+     * <p>先把目标方块设置为快照记录的材料（不触发布尔更新），再按方块类型恢复额外数据：
+     * <ul>
+     *   <li>箱子：恢复容器内的物品</li>
+     *   <li>熔炉：恢复物品、燃烧时间与烧炼进度</li>
+     *   <li>木牌：恢复文字内容、颜色与发光状态</li>
+     *   <li>潜影盒：恢复容器内的物品</li>
+     * </ul>
+     * 其他类型只恢复方块本身，不做额外处理。
+     *
+     * <p>该方法同时用于“放下方块”和“抓取失败回滚”两条路径。
+     *
+     * @param block        要还原到的目标方块
+     * @param carriedBlock 抓取时保存的方块快照
+     */
     public static void applyCarriedBlock(Block block, CarriedBlock carriedBlock) {
         block.setType(carriedBlock.material(), false);
 
