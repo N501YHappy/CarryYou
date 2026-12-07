@@ -21,6 +21,7 @@ import xyz.n501yhappy.carryyou.services.CooldownService;
 import xyz.n501yhappy.carryyou.services.MessageService;
 import xyz.n501yhappy.carryyou.services.CarryService;
 import xyz.n501yhappy.carryyou.services.NotificationService;
+import xyz.n501yhappy.carryyou.services.carryservice.CarryActionService;
 import xyz.n501yhappy.carryyou.utils.CarryLogger;
 import xyz.n501yhappy.carryyou.utils.methods.RideMethod;
 import adapts.impl.Version;
@@ -91,7 +92,8 @@ public final class CarryYou extends JavaPlugin {
 
         breakService = new BreakService(messageService);
 
-        getServer().getPluginManager().registerEvents(new CarryListener(carryService, carryBlockService, cooldownService), this);
+        CarryActionService carryActionService = new CarryActionService(carryService, carryBlockService, cooldownService);
+        getServer().getPluginManager().registerEvents(new CarryListener(carryService, carryActionService), this);
         getServer().getPluginManager().registerEvents(new BreakListener(carryService, notificationService, messageService, breakService), this);
         getServer().getPluginManager().registerEvents(new CarryCleanupListener(carryService, breakService), this);
         getServer().getPluginManager().registerEvents(new CarryProtection(carryService), this);
