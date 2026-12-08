@@ -6,7 +6,7 @@ group = "xyz.n501yhappy.carryyou"
 version = rootProject.version;
 
 repositories {
-    maven("https://hub.spigotmc.org/nexus/content/repositories/snapshots/")
+    maven("https://repo.papermc.io/repository/maven-public/")
     mavenCentral()
 }
 dependencies {
