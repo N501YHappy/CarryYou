@@ -10,22 +10,21 @@ jobs:
       - uses: "actions/checkout@v4"
       - run: "./gradlew :plugin-api:javadoc"
 
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: plugin-api/build/docs/javadoc
+
   deploy:
     needs: generate-javadoc
-
     permissions:
       pages: write
       id-token: write
-
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-
     runs-on: ubuntu-latest
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-        with:
-          branch: apidoc-pages
-          folder: plugin-api/build/docs
