@@ -4,129 +4,36 @@ import org.bukkit.entity.Entity;
 
 import java.util.UUID;
 
-/**
- * Public API for querying and modifying carry relationships.
- *
- * <p>A relationship has a <em>carrier</em> (the entity holding another entity)
- * and a <em>target</em> (the entity being carried). Obtain the implementation
- * through {@link CarryyouAPI#getCarryManager()}.
- *
- * <p>Prefer the high-level {@link #carry(Entity, Entity)} and
- * {@link #drop(Entity, double, boolean)} methods. The {@link #put(UUID, UUID)}
- * and {@link #remove(UUID, UUID)} methods manipulate the internal mapping
- * directly and can leave the carrier/target state inconsistent when misused.
- */
-public interface CarryManagerAPI {
+public abstract class CarryManagerAPI {
+    protected static CarryManagerAPI instance;
 
-    /**
-     * Attempts to make {@code carrier} carry {@code target}.
-     *
-     * @param carrier the entity that will hold the target
-     * @param target  the entity to be carried
-     * @return {@code true} if the relationship was established
-     */
-    boolean carry(Entity carrier, Entity target);
+    public static CarryManagerAPI getInstance() {
+        return instance;
+    }
 
-    /**
-     * Releases the entity carrying {@code target} and launches the target.
-     *
-     * @param target    the carried entity to release
-     * @param power     throw-vector multiplier; {@code 0} releases without launching
-     * @param callEvent whether to fire a cancellable
-     *                  {@link carryyou.api.events.PlayerDropEvent} first; {@code false}
-     *                  forces the drop for internal cleanup paths
-     * @return {@code true} if the target was released
-     */
-    boolean drop(Entity target, double power, boolean callEvent);
+    public abstract boolean carry(Entity carrier, Entity target);
 
-    /**
-     * Registers both directions of a carry relationship.
-     *
-     * <p>Low-level operation: it does not validate entities or fire events.
-     *
-     * @param carrierUUID UUID of the carrying entity
-     * @param targetUUID  UUID of the carried entity
-     */
-    void put(UUID carrierUUID, UUID targetUUID);
+    public abstract boolean dropForce(Entity target, double power);
 
-    /**
-     * Removes both directions of a carry relationship.
-     *
-     * <p>Low-level operation: it does not detach passengers or fire events.
-     *
-     * @param carrierUUID UUID of the carrying entity
-     * @param targetUUID  UUID of the carried entity
-     */
-    void remove(UUID carrierUUID, UUID targetUUID);
+    public abstract boolean drop(Entity target, double power,boolean isForce);
 
-    /**
-     * Returns the target carried by the given carrier.
-     *
-     * @param carrierUUID UUID of the carrier
-     * @return the target's UUID, or {@code null} if the carrier carries nothing
-     */
-    UUID getTargetByCarrier(UUID carrierUUID);
+    public abstract UUID getTargetByCarrier(UUID carrierUUID);
 
-    /**
-     * Returns the carrier holding the given target.
-     *
-     * @param targetUUID UUID of the carried entity
-     * @return the carrier's UUID, or {@code null} if the entity is not carried
-     */
-    UUID getCarrierByTarget(UUID targetUUID);
+    public abstract UUID getCarrierByTarget(UUID targetUUID);
 
-    /**
-     * Resolves the target carried by the given carrier to an entity.
-     *
-     * @param carrierUUID UUID of the carrier
-     * @return the target entity, or {@code null} if absent or unloaded
-     */
-    Entity getTargetEntityByCarrier(UUID carrierUUID);
+    public abstract Entity getTargetEntityByCarrier(UUID carrierUUID);
 
-    /**
-     * Resolves the carrier holding the given target to an entity.
-     *
-     * @param targetUUID UUID of the carried entity
-     * @return the carrier entity, or {@code null} if absent or unloaded
-     */
-    Entity getCarrierEntityByTarget(UUID targetUUID);
+    public abstract Entity getCarrierEntityByTarget(UUID targetUUID);
 
-    /**
-     * Checks whether the entity is carrying another entity.
-     *
-     * @param carrierUUID UUID of the potential carrier
-     * @return {@code true} if the entity currently carries a target
-     */
-    boolean isCarrying(UUID carrierUUID);
+    public abstract boolean isCarrying(UUID carrierUUID);
 
-    /**
-     * Checks whether the entity is being carried.
-     *
-     * @param targetUUID UUID of the potential target
-     * @return {@code true} if the entity is currently carried
-     */
-    boolean isCarried(UUID targetUUID);
+    public abstract boolean isCarried(UUID targetUUID);
 
-    /**
-     * Releases all active carry relationships and clears internal mappings.
-     *
-     * <p>Intended for plugin shutdown; no events are fired.
-     */
-    void cleanup();
+    public abstract boolean isCarryingBlock(UUID carrierUUID);
 
-    /**
-     * Marks whether an entity refuses to be carried.
-     *
-     * @param uuid     UUID of the entity
-     * @param disabled {@code true} to prevent the entity from being carried
-     */
-    void setCarryDisabled(UUID uuid, boolean disabled);
+    public abstract boolean isCarriedBlock(UUID targetUUID);
 
-    /**
-     * Checks whether an entity refuses to be carried.
-     *
-     * @param uuid UUID of the entity
-     * @return {@code true} if carrying is disabled for the entity
-     */
-    boolean isCarryDisabled(UUID uuid);
+    public abstract void setCarryDisabled(UUID uuid, boolean disabled);
+
+    public abstract boolean isCarryDisabled(UUID uuid);
 }

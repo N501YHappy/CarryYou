@@ -24,8 +24,7 @@ import xyz.n501yhappy.carryyou.utils.state.ChickenState;
 import java.util.Map;
 import java.util.UUID;
 
-public class CarryService implements CarryManagerAPI {
-    private static CarryService instance;
+public class CarryService extends CarryManagerAPI {
 
     private final CarryRelationService relationService;
 
@@ -50,9 +49,10 @@ public class CarryService implements CarryManagerAPI {
     }
 
     public static CarryService getInstance() {
-        return instance;
+        return (CarryService) instance;
     }
 
+    @Override
     public boolean carry(Entity carrier, Entity target) {
         UUID carrierUUID = carrier.getUniqueId();
         UUID targetUUID = target.getUniqueId();
@@ -124,12 +124,10 @@ public class CarryService implements CarryManagerAPI {
         return true;
     }
 
-    @Override
     public void put(UUID carrierUUID, UUID targetUUID) {
         relationService.put(carrierUUID, targetUUID);
     }
 
-    @Override
     public void remove(UUID carrierUUID, UUID targetUUID) {
         relationService.remove(carrierUUID, targetUUID);
     }
@@ -164,17 +162,18 @@ public class CarryService implements CarryManagerAPI {
         return relationService.isCarried(targetUUID);
     }
 
+    @Override
     public boolean isCarryingBlock(UUID carrierUUID) {
         if(!relationService.isCarrying(carrierUUID)) return false;
         return carryBlockService.isCarriedBlock(relationService.getTargetByCarrier(carrierUUID));
     }
 
+    @Override
     public boolean isCarriedBlock(UUID targetUUID) {
         if(!relationService.isCarried(targetUUID)) return false;
         return carryBlockService.isCarriedBlock(targetUUID);
     }
 
-    @Override
     public void cleanup() {
         for (Map.Entry<UUID, UUID> entry : relationService.snapshot().entrySet()) {
             Entity carrier = Bukkit.getEntity(entry.getKey());
