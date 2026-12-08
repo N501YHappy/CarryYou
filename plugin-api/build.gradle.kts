@@ -5,6 +5,10 @@ plugins {
 group = "xyz.n501yhappy.carryyou"
 version = rootProject.version;
 
+base {
+    archivesName = "carryyou-api"
+}
+
 repositories {
     maven("https://repo.papermc.io/repository/maven-public/")
     mavenCentral()

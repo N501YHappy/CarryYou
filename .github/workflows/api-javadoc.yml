@@ -1,0 +1,31 @@
+name: Generate javadoc for plugin api
+on:
+  push:
+    branches: ["api"]
+
+jobs:
+  generate-javadoc:
+    runs-on: "ubuntu-latest"
+    steps:
+      - uses: "actions/checkout@v4"
+      - run: "./gradlew :plugin-api:javadoc"
+
+  deploy:
+    needs: generate-javadoc
+
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          branch: apidoc-pages
+          folder: plugin-api/build/docs
