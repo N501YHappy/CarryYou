@@ -14,41 +14,10 @@ repositories {
     maven("https://hub.spigotmc.org/nexus/content/repositories/snapshots/")
     mavenCentral()
     maven("https://oss.sonatype.org/content/groups/public/")
-
-    maven("https://maven.enginehub.org/repo/") //Worldguard
 }
 
-
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:1.17-R0.1-SNAPSHOT")
-
-    implementation("net.kyori:adventure-text-serializer-ansi:5.2.0")
-    implementation("net.kyori:adventure-text-minimessage:4.22.0")
-    implementation("net.kyori:adventure-text-serializer-legacy:5.2.0")
-
-
-    compileOnly(fileTree("libs"))
-    compileOnly("com.sk89q.worldguard:worldguard-bukkit:7.0.0")
-
-    compileOnly("cn.lunadeer:DominionAPI:4.7.3")
-
-    implementation(project(":adapts:shared"))
-    implementation(project(":adapts:folia"))
-    implementation(project(":adapts:bukkit"))
-
-    implementation(project(":plugin-api"))
-
-    File("nms").listFiles()?.forEach { file ->
-        if (File(file, "build.gradle.kts").exists()) {
-            if(file.name.startsWith("v26")){
-                implementation(project(":nms:${file.name}",configuration = "shadowRuntimeElements"))
-            }else if(file.name.equals("shared")){
-                implementation(project(":nms:${file.name}"))
-            }else {
-                implementation(project(":nms:${file.name}",configuration = "reobf"))
-            }
-        }
-    }
+    implementation(project(":core"))
 }
 
 val reobfAll = tasks.register("reobfAll"); //强制触发所有nms版本的reobf
@@ -67,9 +36,7 @@ java {
         languageVersion = JavaLanguageVersion.of(21)
     }
 }
-// paperweight 要求 Gradle 守护进程用 Java 21+ 运行,那只影响构建环境;
 // 插件能否在 1.17.1(Java 17)服务器上运行取决于字节码版本,所以所有模块默认 release 17。
-// 需要更高版本的模块(如 nms)用自己的 setupJava() 覆盖。
 subprojects {
     tasks.withType<JavaCompile>().configureEach {
         options.release = 17
@@ -90,11 +57,5 @@ tasks {
         relocate("adapts.impl", "xyz.n501yhappy.carryyou.adapts")
         relocate("neko.nms", "xyz.n501yhappy.carryyou.nms")
 
-    }
-
-    processResources {
-        filesMatching("plugin.yml") {
-            expand(project.properties)
-        }
     }
 }

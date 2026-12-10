@@ -1,4 +1,6 @@
 rootProject.name = "CarryYou"
+include(":core")
+
 include(":adapts:folia")
 
 include(":adapts:bukkit")
