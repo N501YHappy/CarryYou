@@ -7,26 +7,21 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.*;
 import xyz.n501yhappy.carryyou.models.CarryTarget;
-import xyz.n501yhappy.carryyou.services.CarryBlockService;
 import xyz.n501yhappy.carryyou.services.CarryService;
 import xyz.n501yhappy.carryyou.services.CooldownService;
 import xyz.n501yhappy.carryyou.utils.Cooldown;
 import xyz.n501yhappy.carryyou.utils.TargetTrace;
-import xyz.n501yhappy.carryyou.utils.state.ChickenState;
 
 import java.util.UUID;
 
 public class CarryActionService {
     private final CarryService carryService;
-    private final CarryBlockService carryBlockService;
     private final Cooldown carryCooldown;
     private final Cooldown actionCooldown; // 用于 drop 后的冷却，防止 drop 和 carry 同时触发
 
     public CarryActionService(CarryService carryService,
-                              CarryBlockService carryBlockService,
                               CooldownService cooldownService) {
         this.carryService = carryService;
-        this.carryBlockService = carryBlockService;
         this.carryCooldown = cooldownService.carry();
         this.actionCooldown = cooldownService.action();
     }
@@ -66,13 +61,8 @@ public class CarryActionService {
     private boolean carryBlock(Player player, Block block) {
         if (!isValidBlock(block)) return false;
 
-        Entity target = carryBlockService.carryUp(player, block);
-        if (target == null) return false;
-
-        if (carryService.carry(player, target)) {
+        if (carryService.carryBlock(player, block)) {
             updateCarryCooldown(player);
-        } else {
-            carryBlockService.rollback(target, block);
         }
         return true;
     }
@@ -115,24 +105,11 @@ public class CarryActionService {
         if (!actionCooldown.checkCooldown(player.getUniqueId())) return false;
         if (block == null || face == null) return false;
 
-        UUID carried = carryService.getTargetByCarrier(player.getUniqueId());
-        if (carried == null) return false;
-
-        CarryBlockService.DropResult dropResult = carryBlockService.drop(player, carried, block, face);
-
-        return switch (dropResult) {
-            case SUCCESS -> {
-                carryService.remove(player.getUniqueId(), carried);
-                ChickenState.getInstance().remove(carried);
-                actionCooldown.updateCooldown(player.getUniqueId());
-                yield true;
-            }
-            case NOT_EXISTS -> {
-                carryService.remove(player.getUniqueId(), carried);
-                yield false;
-            }
-            case CANCELLED -> false;
-        };
+        if (carryService.dropBlock(player, block, face)) {
+            actionCooldown.updateCooldown(player.getUniqueId());
+            return true;
+        }
+        return false;
     }
 
     private boolean isValidTarget(Player player, Entity target) {

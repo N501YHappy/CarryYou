@@ -4,16 +4,11 @@ import carryyou.api.CarryManagerAPI;
 import carryyou.api.events.PlayerCarryEvent;
 import carryyou.api.events.PlayerDropEvent;
 import org.bukkit.Bukkit;
-import org.bukkit.Location;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Entity;
-import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.BlockStateMeta;
-import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Vector;
-import xyz.n501yhappy.carryyou.CarryYou;
 import xyz.n501yhappy.carryyou.configs.ConfigLoader;
 import xyz.n501yhappy.carryyou.models.CarriedBlock;
 import xyz.n501yhappy.carryyou.services.carryservice.CarryRelationService;
@@ -50,6 +45,33 @@ public class CarryService extends CarryManagerAPI {
 
     public static CarryService getInstance() {
         return (CarryService) instance;
+    }
+
+    public boolean carryBlock(Player carrier, Block block){
+        Entity target = carryBlockService.carryUp(carrier, block);
+        if (target == null) return false;
+
+        if(carry(carrier,target)) return true;
+        carryBlockService.rollback(target,block);
+        return false;
+    }
+
+    public boolean dropBlock(Player carrier, Block clickedBlock, BlockFace face) {
+        if (carrier == null || clickedBlock == null || face == null) return false;
+
+        UUID carried = relationService.getTargetByCarrier(carrier.getUniqueId());
+        if (carried == null || !carryBlockService.isCarriedBlock(carried)) return false;
+
+        CarryBlockService.DropResult result = carryBlockService.drop(carrier, carried, clickedBlock, face);
+        if (result == CarryBlockService.DropResult.SUCCESS) {
+            relationService.remove(carrier.getUniqueId(), carried);
+            ChickenState.getInstance().remove(carried);
+            return true;
+        }
+        if (result == CarryBlockService.DropResult.NOT_EXISTS) {
+            relationService.remove(carrier.getUniqueId(), carried);
+        }
+        return false;
     }
 
     @Override
