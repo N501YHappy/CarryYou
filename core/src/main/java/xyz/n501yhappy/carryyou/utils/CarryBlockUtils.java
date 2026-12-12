@@ -13,7 +13,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.io.BukkitObjectInputStream;
 import org.bukkit.util.io.BukkitObjectOutputStream;
 import xyz.n501yhappy.carryyou.CarryYou;
-import xyz.n501yhappy.carryyou.models.CarriedBlock;
+import carryyou.api.models.CarriedBlock;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;

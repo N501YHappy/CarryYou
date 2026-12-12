@@ -12,7 +12,7 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
-import xyz.n501yhappy.carryyou.models.CarriedBlock;
+import carryyou.api.models.CarriedBlock;
 import xyz.n501yhappy.carryyou.utils.CarryBlockUtils;
 import xyz.n501yhappy.carryyou.utils.state.ChickenState;
 
