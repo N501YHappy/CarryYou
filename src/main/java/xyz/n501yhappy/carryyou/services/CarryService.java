@@ -5,6 +5,8 @@ import carryyou.api.events.PlayerCarryEvent;
 import carryyou.api.events.PlayerDropEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
@@ -52,8 +54,6 @@ public class CarryService extends CarryManagerAPI {
         return (CarryService) instance;
     }
 
-<<<<<<< Updated upstream:src/main/java/xyz/n501yhappy/carryyou/services/CarryService.java
-=======
     @Override
     public boolean carryBlock(Player carrier, Block block){
         Entity target = carryBlockService.carryUp(carrier, block);
@@ -83,7 +83,6 @@ public class CarryService extends CarryManagerAPI {
         return false;
     }
 
->>>>>>> Stashed changes:core/src/main/java/xyz/n501yhappy/carryyou/services/CarryService.java
     @Override
     public boolean carry(Entity carrier, Entity target) {
         UUID carrierUUID = carrier.getUniqueId();

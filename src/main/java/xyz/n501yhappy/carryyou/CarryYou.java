@@ -1,6 +1,5 @@
 package xyz.n501yhappy.carryyou;
 
-import carryyou.api.CarryyouAPI;
 import neko.nms.NMSLoader;
 import java.util.logging.Level;
 
@@ -67,8 +66,6 @@ public final class CarryYou extends JavaPlugin {
                 new RideMethod(),
                 messageService,
                 notificationService);
-
-        CarryyouAPI.registerCarryManager(carryService);
     }
 
     @Override
