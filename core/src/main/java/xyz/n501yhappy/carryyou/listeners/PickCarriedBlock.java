@@ -42,7 +42,7 @@ public class PickCarriedBlock implements Listener {
         Entity blockEntity = BlockEntityFactory.getInstance().create(player,itemStack).get(player.getLocation());
         CarriedBlock carriedBlock = new CarriedBlock(player.getUniqueId(),itemStack.getType(), ((BlockStateMeta) itemStack.getItemMeta()).getBlockState());
 
-        carryService.carry(player,blockEntity);
+        carryService.carryEntity(player,blockEntity);
         carryBlockService.register(blockEntity.getUniqueId(),carriedBlock);
 
         itemEntity.remove();

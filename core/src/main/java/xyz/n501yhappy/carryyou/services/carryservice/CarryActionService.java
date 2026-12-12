@@ -1,13 +1,12 @@
 package xyz.n501yhappy.carryyou.services.carryservice;
 
-import neko.nms.entitys.BlockEntityImpl;
+import carryyou.api.exceptions.UnexpectedBlockObject;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.*;
-import xyz.n501yhappy.carryyou.exceptions.UnexpectedBlockObject;
 import xyz.n501yhappy.carryyou.models.CarryTarget;
 import xyz.n501yhappy.carryyou.services.CarryService;
 import xyz.n501yhappy.carryyou.services.CooldownService;
@@ -54,7 +53,7 @@ public class CarryActionService {
         if (!isValidTarget(player, target)) return false;
         if (!carryService.checkCarry(player, target)) return false;
 
-        if (carryService.carry(player, target)) {
+        if (carryService.carryEntity(player, target)) {
             updateCarryCooldown(player);
         }
         return true;
@@ -91,10 +90,10 @@ public class CarryActionService {
             carryService.remove(player.getUniqueId(), targetUUID);
             return false;
         }
-        if (carryService.isCarriedBlock(targetUUID)){
+        if (carryService.isCarriedBlock(targetUUID)){ //如果实际上是一个方块，那就大喊大叫！
             throw new UnexpectedBlockObject(targetUUID);
         }
-        carryService.drop(target, power, false);
+        carryService.dropEntity(target, power, false);
         actionCooldown.updateCooldown(player.getUniqueId());
         return true;
     }
@@ -109,7 +108,7 @@ public class CarryActionService {
         if (!actionCooldown.checkCooldown(player.getUniqueId())) return false;
         if (block == null || face == null) return false;
 
-        if (carryService.dropBlock(player, block, face)) {
+        if (carryService.dropBlock(player, block, face,false)) {
             actionCooldown.updateCooldown(player.getUniqueId());
             return true;
         }
