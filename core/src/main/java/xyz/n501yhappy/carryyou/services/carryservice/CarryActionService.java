@@ -1,11 +1,13 @@
 package xyz.n501yhappy.carryyou.services.carryservice;
 
+import neko.nms.entitys.BlockEntityImpl;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.*;
+import xyz.n501yhappy.carryyou.exceptions.UnexpectedBlockObject;
 import xyz.n501yhappy.carryyou.models.CarryTarget;
 import xyz.n501yhappy.carryyou.services.CarryService;
 import xyz.n501yhappy.carryyou.services.CooldownService;
@@ -89,7 +91,9 @@ public class CarryActionService {
             carryService.remove(player.getUniqueId(), targetUUID);
             return false;
         }
-
+        if (carryService.isCarriedBlock(targetUUID)){
+            throw new UnexpectedBlockObject(targetUUID);
+        }
         carryService.drop(target, power, false);
         actionCooldown.updateCooldown(player.getUniqueId());
         return true;
