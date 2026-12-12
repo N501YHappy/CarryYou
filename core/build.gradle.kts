@@ -57,6 +57,8 @@ tasks.withType<JavaCompile>().configureEach {
 }
 
 tasks.processResources {
+    outputs.upToDateWhen { false }
+
     filesMatching("plugin.yml") {
         expand(project.properties)
     }
