@@ -34,18 +34,7 @@ public abstract class CarryManagerAPI {
      * @param target  被抓的那个
      * @return 抓成了返回 {@code true}；没抓成返回 {@code false}，比如它已经在抓别人、头上已经坐了人，或者事件被取消啦
      */
-    public abstract boolean carry(Entity carrier, Entity target);
-
-    /**
-     * 强行丢出去，把被抓的放下来，而且不会触发 {@link carryyou.api.events.PlayerDropEvent}。
-     *
-     * <p>要是抓的是方块，会直接变回掉落物哦。</p>
-     *
-     * @param target 被抓的那个
-     * @param power  甩出去的劲儿，{@code 0} 就是原地放下
-     * @return 放下了返回 {@code true}；它压根没被任何人抓着时返回 {@code false}
-     */
-    public abstract boolean dropForce(Entity target, double power);
+    public abstract boolean carryEntity(Entity carrier, Entity target);
 
     /**
      * 把被抓的放下来。
@@ -57,7 +46,7 @@ public abstract class CarryManagerAPI {
      * @param isForce 要不要强行放下（跳过能被取消的事件）
      * @return 放下了返回 {@code true}；它没被任何人抓着时返回 {@code false}
      */
-    public abstract boolean drop(Entity target, double power,boolean isForce);
+    public abstract boolean dropEntity(Entity target, double power, boolean isForce);
 
     /**
      * 抱起一个方块
@@ -79,11 +68,12 @@ public abstract class CarryManagerAPI {
      * @param carrier 抓方块的那个
      * @param clickedBlock 被点击的方块
      * @param face 点击面
+     * @param isForce 强行丢下，会导致手里的东西变成掉落物
      *
      * @return 操作是否成功
      */
 
-    public abstract boolean dropBlock(Player carrier, Block clickedBlock, BlockFace face);
+    public abstract boolean dropBlock(Player carrier, Block clickedBlock, BlockFace face, boolean isForce);
     /**
      * 看看抓人的那位手里抓的是谁。
      *

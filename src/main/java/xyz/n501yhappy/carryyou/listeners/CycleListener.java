@@ -19,7 +19,7 @@ public class CycleListener implements Listener {
         Entity want = event.getEntity();
         Entity target = event.getMount();
         if(carryService.isCarrying(want.getUniqueId()) && Checkers.hasMountCircle(target,want)){
-            carryService.drop(target,0,false);
+            carryService.dropEntity(target,0,false);
         }
     }
 }

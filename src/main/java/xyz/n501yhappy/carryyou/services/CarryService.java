@@ -3,8 +3,8 @@ package xyz.n501yhappy.carryyou.services;
 import carryyou.api.CarryManagerAPI;
 import carryyou.api.events.PlayerCarryEvent;
 import carryyou.api.events.PlayerDropEvent;
+import carryyou.api.exceptions.UnexpectedBlockObject;
 import org.bukkit.Bukkit;
-import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Entity;
@@ -17,7 +17,6 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Vector;
 import xyz.n501yhappy.carryyou.CarryYou;
 import xyz.n501yhappy.carryyou.configs.ConfigLoader;
-import carryyou.api.models.CarriedBlock;
 import xyz.n501yhappy.carryyou.services.carryservice.CarryRelationService;
 import xyz.n501yhappy.carryyou.utils.*;
 import xyz.n501yhappy.carryyou.utils.methods.RideMethod;
@@ -55,17 +54,17 @@ public class CarryService extends CarryManagerAPI {
     }
 
     @Override
-    public boolean carryBlock(Player carrier, Block block){
+    public boolean carryBlock(Player carrier, Block block) {
         Entity target = carryBlockService.carryUp(carrier, block);
         if (target == null) return false;
 
-        if(carry(carrier,target)) return true;
-        carryBlockService.rollback(target,block);
+        if (carryEntity(carrier, target)) return true;
+        carryBlockService.rollback(target, block);
         return false;
     }
 
     @Override
-    public boolean dropBlock(Player carrier, Block clickedBlock, BlockFace face) {
+    public boolean dropBlock(Player carrier, Block clickedBlock, BlockFace face, boolean isForce) {
         if (carrier == null || clickedBlock == null || face == null) return false;
 
         UUID carried = relationService.getTargetByCarrier(carrier.getUniqueId());
@@ -84,7 +83,7 @@ public class CarryService extends CarryManagerAPI {
     }
 
     @Override
-    public boolean carry(Entity carrier, Entity target) {
+    public boolean carryEntity(Entity carrier, Entity target) {
         UUID carrierUUID = carrier.getUniqueId();
         UUID targetUUID = target.getUniqueId();
 
@@ -98,28 +97,24 @@ public class CarryService extends CarryManagerAPI {
         }
         if (!carryMethod.isEmpty(carrier)) return false; // an entity is already riding the carrier
 
-        if (carryMethod instanceof RideMethod){
-            if (Checkers.hasMountCircle(carrier,target)) return false;
+        if (carryMethod instanceof RideMethod) {
+            if (Checkers.hasMountCircle(carrier, target)) return false;
         }
 
-        PlayerCarryEvent event = new PlayerCarryEvent(carrier,target);
+        PlayerCarryEvent event = new PlayerCarryEvent(carrier, target);
         Bukkit.getServer().getPluginManager().callEvent(event);
         if (event.isCancelled()) return false;
 
-        if(carryMethod.carryOn(carrier,target)){
+        if (carryMethod.carryOn(carrier, target)) {
             relationService.put(carrierUUID, targetUUID);
             return true;
         }
         return false;
     }
 
-    @Override
-    public boolean dropForce(Entity target, double power){
-        return drop(target,power,true);
-    }
 
     @Override
-    public boolean drop(Entity target, double power,boolean isForce) {
+    public boolean dropEntity(Entity target, double power, boolean isForce) {
         UUID targetUUID = target.getUniqueId();
         if (!relationService.isCarried(targetUUID)) return false;
         UUID carrierUUID = relationService.getCarrierByTarget(targetUUID);
@@ -132,29 +127,26 @@ public class CarryService extends CarryManagerAPI {
             return false;
         }
 
-        if (!isForce){
-            PlayerDropEvent event = new PlayerDropEvent(carrier,target);
+        if (!isForce) {
+            PlayerDropEvent event = new PlayerDropEvent(carrier, target);
             Bukkit.getServer().getPluginManager().callEvent(event);
             if (event.isCancelled()) return false;
         }
 
-        carryMethod.drop(carrier,target);
+        carryMethod.drop(carrier, target);
         relationService.remove(carrierUUID, targetUUID);
 
-        if (carryBlockService.isCarriedBlock(targetUUID)){
-            if (isForce){
-                CarriedBlock carriedBlock = carryBlockService.get(targetUUID);
-                CarryBlockUtils.dropAsItem(carriedBlock,target.getLocation());
-            }
-            carryBlockService.remove(targetUUID);
-        }else {
-            Vector vec = ThrowVector.calcVector(carrier.getVelocity(), carrier.getLocation(),power);
-            target.setVelocity(vec);
-            ChickenState.getInstance().onDrop(carrier,target);
-        }
+        if (carryBlockService.isCarriedBlock(targetUUID)) throw new UnexpectedBlockObject(targetUUID);
 
+        Vector vec = ThrowVector.calcVector(carrier.getVelocity(), carrier.getLocation(), power);
+        target.setVelocity(vec);
+        ChickenState.getInstance().onDrop(carrier, target);
 
         return true;
+    }
+
+    public boolean dropForce(Entity target, double power) {
+        return dropEntity(target, power, true);
     }
 
     public void put(UUID carrierUUID, UUID targetUUID) {
@@ -197,13 +189,13 @@ public class CarryService extends CarryManagerAPI {
 
     @Override
     public boolean isCarryingBlock(UUID carrierUUID) {
-        if(!relationService.isCarrying(carrierUUID)) return false;
+        if (!relationService.isCarrying(carrierUUID)) return false;
         return carryBlockService.isCarriedBlock(relationService.getTargetByCarrier(carrierUUID));
     }
 
     @Override
     public boolean isCarriedBlock(UUID targetUUID) {
-        if(!relationService.isCarried(targetUUID)) return false;
+        if (!relationService.isCarried(targetUUID)) return false;
         return carryBlockService.isCarriedBlock(targetUUID);
     }
 
@@ -212,7 +204,7 @@ public class CarryService extends CarryManagerAPI {
             Entity carrier = Bukkit.getEntity(entry.getKey());
             Entity target = Bukkit.getEntity(entry.getValue());
             if (carrier != null && target != null && !carryMethod.isEmpty(carrier)) {
-                carryMethod.drop(carrier,target);
+                carryMethod.drop(carrier, target);
             }
         }
         relationService.clear();
@@ -232,7 +224,7 @@ public class CarryService extends CarryManagerAPI {
         if (relationService.isCarryDisabled(target.getUniqueId())) return false;
 
         Cooldown cooldown = cooldownService.carry();
-        if(!cooldown.checkCooldown(player.getUniqueId()) && !player.isOp()){
+        if (!cooldown.checkCooldown(player.getUniqueId()) && !player.isOp()) {
             double remainingSeconds = cooldown.getRemains(player.getUniqueId()) / 1000.0;
             notificationService.warn(player, messageService.getMessage("Carry.cooldown", String.format("%.2f", remainingSeconds)));
             return false;
@@ -272,7 +264,7 @@ public class CarryService extends CarryManagerAPI {
                 notificationService.warn(player, messageService.getMessage("Carry.player-uncarried"));
                 return false;
             }
-            if (relationService.isCarryDisabled(targetP.getUniqueId())  && !player.isOp()) {
+            if (relationService.isCarryDisabled(targetP.getUniqueId()) && !player.isOp()) {
                 notificationService.warn(player, messageService.getMessage("Carry.player-uncarried"));
                 return false;
             }
