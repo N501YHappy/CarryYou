@@ -1,6 +1,9 @@
 package carryyou.api;
 
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Player;
 
 import java.util.UUID;
 
@@ -47,7 +50,7 @@ public abstract class CarryManagerAPI {
     /**
      * 把被抓的放下来。
      *
-     * <p>会触发 {@link carryyou.api.events.PlayerDropEvent}，
+     * <p>会触发 {@link carryyou.api.events.PlayerDropEvent}
      *
      * @param target  被抓的那个
      * @param power   甩出去的劲儿，{@code 0} 就是原地放下
@@ -56,6 +59,31 @@ public abstract class CarryManagerAPI {
      */
     public abstract boolean drop(Entity target, double power,boolean isForce);
 
+    /**
+     * 抱起一个方块
+     *
+     * <p>会触发 {@link carryyou.api.events.PlayerCarryEvent}
+     *
+     * @param carrier 抓方块的那个
+     * @param block 那个方块
+     *
+     * @return 操作是否成功
+     */
+    public abstract boolean carryBlock(Player carrier, Block block);
+
+    /**
+     * 丢出（放下）一个方块
+     *
+     * <p>不会触发 {@link carryyou.api.events.PlayerDropEvent}
+     *
+     * @param carrier 抓方块的那个
+     * @param clickedBlock 被点击的方块
+     * @param face 点击面
+     *
+     * @return 操作是否成功
+     */
+
+    public abstract boolean dropBlock(Player carrier, Block clickedBlock, BlockFace face);
     /**
      * 看看抓人的那位手里抓的是谁。
      *

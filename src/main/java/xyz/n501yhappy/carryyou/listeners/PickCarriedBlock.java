@@ -14,7 +14,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BlockStateMeta;
 import org.bukkit.persistence.PersistentDataType;
 import xyz.n501yhappy.carryyou.CarryYou;
-import xyz.n501yhappy.carryyou.models.CarriedBlock;
+import carryyou.api.models.CarriedBlock;
 import xyz.n501yhappy.carryyou.services.CarryBlockService;
 import xyz.n501yhappy.carryyou.services.CarryService;
 

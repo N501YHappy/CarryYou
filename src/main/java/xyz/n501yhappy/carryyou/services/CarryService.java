@@ -15,7 +15,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Vector;
 import xyz.n501yhappy.carryyou.CarryYou;
 import xyz.n501yhappy.carryyou.configs.ConfigLoader;
-import xyz.n501yhappy.carryyou.models.CarriedBlock;
+import carryyou.api.models.CarriedBlock;
 import xyz.n501yhappy.carryyou.services.carryservice.CarryRelationService;
 import xyz.n501yhappy.carryyou.utils.*;
 import xyz.n501yhappy.carryyou.utils.methods.RideMethod;
@@ -52,6 +52,38 @@ public class CarryService extends CarryManagerAPI {
         return (CarryService) instance;
     }
 
+<<<<<<< Updated upstream:src/main/java/xyz/n501yhappy/carryyou/services/CarryService.java
+=======
+    @Override
+    public boolean carryBlock(Player carrier, Block block){
+        Entity target = carryBlockService.carryUp(carrier, block);
+        if (target == null) return false;
+
+        if(carry(carrier,target)) return true;
+        carryBlockService.rollback(target,block);
+        return false;
+    }
+
+    @Override
+    public boolean dropBlock(Player carrier, Block clickedBlock, BlockFace face) {
+        if (carrier == null || clickedBlock == null || face == null) return false;
+
+        UUID carried = relationService.getTargetByCarrier(carrier.getUniqueId());
+        if (carried == null || !carryBlockService.isCarriedBlock(carried)) return false;
+
+        CarryBlockService.DropResult result = carryBlockService.drop(carrier, carried, clickedBlock, face);
+        if (result == CarryBlockService.DropResult.SUCCESS) {
+            relationService.remove(carrier.getUniqueId(), carried);
+            ChickenState.getInstance().remove(carried);
+            return true;
+        }
+        if (result == CarryBlockService.DropResult.NOT_EXISTS) {
+            relationService.remove(carrier.getUniqueId(), carried);
+        }
+        return false;
+    }
+
+>>>>>>> Stashed changes:core/src/main/java/xyz/n501yhappy/carryyou/services/CarryService.java
     @Override
     public boolean carry(Entity carrier, Entity target) {
         UUID carrierUUID = carrier.getUniqueId();
@@ -82,10 +114,12 @@ public class CarryService extends CarryManagerAPI {
         return false;
     }
 
+    @Override
     public boolean dropForce(Entity target, double power){
         return drop(target,power,true);
     }
 
+    @Override
     public boolean drop(Entity target, double power,boolean isForce) {
         UUID targetUUID = target.getUniqueId();
         if (!relationService.isCarried(targetUUID)) return false;
