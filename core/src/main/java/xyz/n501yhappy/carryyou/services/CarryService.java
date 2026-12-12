@@ -4,6 +4,7 @@ import carryyou.api.CarryManagerAPI;
 import carryyou.api.events.PlayerCarryEvent;
 import carryyou.api.events.PlayerDropEvent;
 import carryyou.api.exceptions.UnexpectedBlockObject;
+import carryyou.api.models.CarriedBlock;
 import org.bukkit.Bukkit;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -59,10 +60,20 @@ public class CarryService extends CarryManagerAPI {
 
     @Override
     public boolean dropBlock(Player carrier, Block clickedBlock, BlockFace face, boolean isForce) {
-        if (carrier == null || clickedBlock == null || face == null) return false;
+        if (carrier == null) return false;
 
         UUID carried = relationService.getTargetByCarrier(carrier.getUniqueId());
         if (carried == null || !carryBlockService.isCarriedBlock(carried)) return false;
+
+        if (isForce){
+            CarriedBlock carriedBlock = carryBlockService.get(carried);
+            CarryBlockUtils.dropAsItem(carriedBlock,carrier.getLocation());
+            carryBlockService.remove(carried);
+            relationService.remove(carrier.getUniqueId(), carried);
+            return true;
+        }
+
+        if (clickedBlock == null || face == null) return false;
 
         CarryBlockService.DropResult result = carryBlockService.drop(carrier, carried, clickedBlock, face);
         if (result == CarryBlockService.DropResult.SUCCESS) {
@@ -140,7 +151,13 @@ public class CarryService extends CarryManagerAPI {
     }
 
     public boolean dropForce(Entity target, double power) {
-        return dropEntity(target, power, true);
+        UUID targetUUID = target.getUniqueId();
+        if (isCarriedBlock(targetUUID)){
+            return dropBlock((Player) getCarrierEntityByTarget(targetUUID),null,null,true);
+        }else {
+            return dropEntity(target,power,true);
+        }
+
     }
 
     public void put(UUID carrierUUID, UUID targetUUID) {

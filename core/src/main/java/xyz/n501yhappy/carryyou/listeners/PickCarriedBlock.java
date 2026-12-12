@@ -32,7 +32,7 @@ public class PickCarriedBlock implements Listener {
         if (!(event.getEntity() instanceof Player)) return;
         Player player = (Player) event.getEntity();
         Item itemEntity = event.getItem();
-        if (!(itemEntity.getPersistentDataContainer().has(CarryYou.CARRIED_BLOCK_KEY, PersistentDataType.STRING))) return;
+        if (!(itemEntity.getPersistentDataContainer().has(CarryYou.CARRIED_BLOCK_KEY, PersistentDataType.INTEGER))) return;
         event.setCancelled(true);
 
         if (carryService.isCarrying(player.getUniqueId())) return;
@@ -51,22 +51,22 @@ public class PickCarriedBlock implements Listener {
     @EventHandler
     public void onHopperPickup(InventoryPickupItemEvent event){
         Item item = event.getItem();
-        if (item.getPersistentDataContainer().has(CarryYou.CARRIED_BLOCK_KEY, PersistentDataType.STRING)) {
+        if (item.getPersistentDataContainer().has(CarryYou.CARRIED_BLOCK_KEY, PersistentDataType.INTEGER)) {
             event.setCancelled(true);
         }
     }
 
     @EventHandler
     public void onItemMerge(ItemMergeEvent event){
-        if (event.getEntity().getPersistentDataContainer().has(CarryYou.CARRIED_BLOCK_KEY, PersistentDataType.STRING)
-                || event.getTarget().getPersistentDataContainer().has(CarryYou.CARRIED_BLOCK_KEY, PersistentDataType.STRING)) {
+        if (event.getEntity().getPersistentDataContainer().has(CarryYou.CARRIED_BLOCK_KEY, PersistentDataType.INTEGER)
+                || event.getTarget().getPersistentDataContainer().has(CarryYou.CARRIED_BLOCK_KEY, PersistentDataType.INTEGER)) {
             event.setCancelled(true);
         }
     }
 
     @EventHandler
     public void onItemDespawn(ItemDespawnEvent event){
-        if (event.getEntity().getPersistentDataContainer().has(CarryYou.CARRIED_BLOCK_KEY, PersistentDataType.STRING)) {
+        if (event.getEntity().getPersistentDataContainer().has(CarryYou.CARRIED_BLOCK_KEY, PersistentDataType.INTEGER)) {
             event.setCancelled(true);
         }
     }
