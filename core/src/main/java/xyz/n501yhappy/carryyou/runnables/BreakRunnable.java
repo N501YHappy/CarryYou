@@ -1,6 +1,6 @@
 package xyz.n501yhappy.carryyou.runnables;
 
-import adapts.impl.Version;
+import adapts.impl.MicheleScheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Particle;
@@ -68,7 +68,7 @@ public class BreakRunnable implements Runnable {
                         breakService.removePlayer(playerUUID);
                         continue;
                     }
-                    Version.getAdapts().EntityScheduler_execute(plugin, player, () -> {
+                    MicheleScheduler.EntityScheduler_execute(plugin, player, () -> {
                         World world = player.getWorld();
                         Location particleLocation = player.getLocation();
                         world.spawnParticle(Particle.SMOKE_LARGE, particleLocation, 10, 0.5, 0.5, 0.5, 0.1);

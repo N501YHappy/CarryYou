@@ -1,15 +1,16 @@
 package adapts.impl.bukkit;
 
-import adapts.impl.schedulerAdapts;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.plugin.Plugin;
 
-public class schedulerImpl implements schedulerAdapts {
+public class BukkitScheduler implements adapts.impl.schedulerImpl {
 
     @Override
-    public void GlobalRegionScheduler_runAtFixedRate(Plugin plugin, Runnable runnable, long delay, long period) {
-        Bukkit.getScheduler().runTaskTimer(plugin, runnable, delay, period);
+    public BukkitTaskHandle GlobalRegionScheduler_runAtFixedRate(Plugin plugin, Runnable runnable, long delay, long period) {
+        return new BukkitTaskHandle(Bukkit.getScheduler().runTaskTimer(plugin, runnable, delay, period));
     }
 
     @Override
@@ -29,5 +30,20 @@ public class schedulerImpl implements schedulerAdapts {
     @Override
     public void cancelTasks(Plugin plugin) {
         Bukkit.getScheduler().cancelTasks(plugin);
+    }
+
+    @Override
+    public boolean isOwnedByCurrentRegion(Entity entity) {
+        return true;
+    }
+
+    @Override
+    public boolean isOwnedByCurrentRegion(Block block) {
+        return true;
+    }
+
+    @Override
+    public boolean isOwnedByCurrentRegion(Location location) {
+        return true;
     }
 }

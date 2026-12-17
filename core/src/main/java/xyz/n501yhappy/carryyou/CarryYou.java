@@ -3,6 +3,7 @@ package xyz.n501yhappy.carryyou;
 import neko.nms.NMSLoader;
 import java.util.logging.Level;
 
+import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.plugin.java.JavaPlugin;
 import xyz.n501yhappy.carryyou.commands.MainCommand;
@@ -22,8 +23,9 @@ import xyz.n501yhappy.carryyou.services.CarryService;
 import xyz.n501yhappy.carryyou.services.NotificationService;
 import xyz.n501yhappy.carryyou.services.carryservice.CarryActionService;
 import xyz.n501yhappy.carryyou.utils.CarryLogger;
+import xyz.n501yhappy.carryyou.utils.Misc;
 import xyz.n501yhappy.carryyou.utils.methods.RideMethod;
-import adapts.impl.Version;
+import adapts.impl.MicheleScheduler;
 
 public final class CarryYou extends JavaPlugin {
     public static JavaPlugin instance;
@@ -46,10 +48,11 @@ public final class CarryYou extends JavaPlugin {
 
         messageService = new MessageService();
         notificationService = new NotificationService();
+
         new CarryLogger(this, notificationService,getLogger());
 
         try {
-            Version.init(getLogger());
+            MicheleScheduler.init(Misc.isPaper());
             versionReady = true;
         } catch (Exception e) {
             CarryLogger.error(messageService.getMessage("Plugin.plugin-error"), e);
@@ -101,12 +104,12 @@ public final class CarryYou extends JavaPlugin {
 
         getCommand("carryyou").setExecutor(new MainCommand(carryService, notificationService, messageService, this));
 
-        Version.getAdapts().GlobalRegionScheduler_runAtFixedRate(this,
+        MicheleScheduler.GlobalRegionScheduler_runAtFixedRate(this,
                 new BreakRunnable(this, breakService, carryService, notificationService, messageService), 20L, 1);
-        Version.getAdapts().GlobalRegionScheduler_runAtFixedRate(this,
+        MicheleScheduler.GlobalRegionScheduler_runAtFixedRate(this,
                 new StateEffector(this, 20), 20L, 20);
 
-        if(ConfigLoader.check_update) Version.getAdapts().AsyncScheduler_run(this, () -> new VersionCheck(this, messageService).checkVersion());
+        if(ConfigLoader.check_update) MicheleScheduler.AsyncScheduler_run(this, () -> new VersionCheck(this, messageService).checkVersion());
 
         CarryLogger.info(messageService.getMessage("Plugin.plugin-enabled"));
 
@@ -117,7 +120,7 @@ public final class CarryYou extends JavaPlugin {
     public void onDisable() {
         if (carryService != null) carryService.cleanup();
         if (carryBlockService != null) carryBlockService.cleanup();
-        if (Version.getAdapts() != null) Version.getAdapts().cancelTasks(this);
+        if (versionReady) MicheleScheduler.cancelTasks(this);
         if (metrics != null) metrics.shutdown();
         CarryLogger.info(messageService.getMessage("Plugin.plugin-disabled"));
     }

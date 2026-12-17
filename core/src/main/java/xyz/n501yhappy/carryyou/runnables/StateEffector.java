@@ -1,6 +1,6 @@
 package xyz.n501yhappy.carryyou.runnables;
 
-import adapts.impl.Version;
+import adapts.impl.MicheleScheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
@@ -30,7 +30,7 @@ public class StateEffector implements Runnable { //用于给予玩家特殊状�
                 continue;
             }
             if (!(entity instanceof LivingEntity)) continue;
-            Version.getAdapts().EntityScheduler_execute(plugin,entity,() -> {
+            MicheleScheduler.EntityScheduler_execute(plugin,entity,() -> {
                 ((LivingEntity) entity).addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, duration+10, 1,true,false));
             });
         }
