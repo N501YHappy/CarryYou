@@ -1,5 +1,7 @@
 package adapts.impl.folia;
 
+import adapts.impl.TaskHandle;
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
@@ -20,6 +22,15 @@ public class FoliaScheduler implements adapts.impl.schedulerImpl {
     @Override
     public void EntityScheduler_runDelayed(Plugin plugin, Entity entity, Runnable task,long delay) {
         entity.getScheduler().runDelayed(plugin, scheduledTask -> task.run(), null,delay);
+    }
+
+    @Override
+    public TaskHandle EntityScheduler_runAtFixedRate(Plugin plugin, Entity entity,
+                                                     Runnable task, Runnable retired,
+                                                     long delay, long period) {
+        ScheduledTask scheduled = entity.getScheduler().runAtFixedRate(
+                plugin, scheduledTask -> task.run(), retired, delay, period);
+        return scheduled == null ? null : new FoliaTaskHandle(scheduled);
     }
     @Override
     public void AsyncScheduler_run(Plugin plugin,Runnable task){

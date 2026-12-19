@@ -1,156 +1,212 @@
 package xyz.n501yhappy.carryyou.utils.state;
 
+import adapts.impl.MicheleScheduler;
+import adapts.impl.TaskHandle;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Entity;
+import org.bukkit.plugin.Plugin;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Tracks whether a configured target entity type (for example a chicken) is
- * somewhere below an entity in a carry chain, and propagates that state as the
- * chain changes.
- *
- * <p>Subclasses define the target class through the constructor and decide via
- * {@link #trigger()} whether the state should be tracked at all. Consumers call
- * {@link #onCarry(Entity, Entity)} and {@link #onDrop(Entity, Entity)} when
- * relationships change, then query {@link #getWithTarget()} for the entities
- * that should receive the associated effect.
+ * 用来传递抓举的特殊状态，比如抓鸡可以缓降什么的
  */
 public abstract class StatePusher {
+    private final Plugin plugin;
     private final List<Class<?>> targetClasses;
 
-    private final Map<UUID, Boolean> hasTarget = new ConcurrentHashMap<>();
-    private final List<UUID> withTarget = new ArrayList<>();
-    private final Map<UUID, UUID> linked = new ConcurrentHashMap<>(); // carried -> carrier
+    private final Object lock = new Object(); //一个锁，防止多线程并发下的错误
+    private final Map<UUID, Boolean> hasTarget = new HashMap<>(); // 所在链上是否有目标生物
+    private final Set<UUID> withTarget = new HashSet<>(); // 真正要有effect的那些
+    private final Map<UUID, UUID> linked = new HashMap<>(); // 被抱起实体 -> 抱起者
+    private final Map<UUID, TaskHandle> tasks = new HashMap<>(); //记录每个实体对应的effect task
 
     /**
-     * Creates a state tracker for the given target entity classes.
+     * 构造方法
      *
-     * @param targetClasses entity classes that count as the tracked target
+     * @param plugin        用于持有每个实体定时任务的插件
+     * @param targetClasses 视为被追踪目标的实体类型
      */
-    public StatePusher(Class<?>... targetClasses) {
+    protected StatePusher(Plugin plugin, Class<?>... targetClasses) {
+        this.plugin = plugin;
         this.targetClasses = List.of(targetClasses);
     }
 
     /**
-     * Checks whether an entity is one of the tracked target types.
+     * 是不是目标
      *
-     * @param entity entity to test, may be {@code null}
-     * @return {@code true} if the entity matches a target class
+     * @param entity 要检查的实体
+     * @return 如果是返回 {@code true}
      */
-    private boolean isTarget(Entity entity){
-        for(Class<?> targetClass : targetClasses){
-            if(targetClass.isInstance(entity)) return true;
+    private boolean isTarget(Entity entity) {
+        if (entity == null) return false;
+        for (Class<?> targetClass : targetClasses) {
+            if (targetClass.isInstance(entity)) return true;
         }
         return false;
     }
 
-    /**
-     * Returns whether state tracking is currently active.
-     *
-     * @return {@code true} if carry relationships should update the state
-     */
     public abstract boolean trigger();
 
-    /**
-     * Updates the tracked state after {@code carrier} picks up {@code carried}.
-     *
-     * <p>If the carried entity is the target, the state is propagated down the
-     * chain immediately. Otherwise the relationship is remembered so the state
-     * can be propagated when a target is added later.
-     *
-     * @param carrier entity doing the carrying
-     * @param carried entity being carried
-     */
+    protected abstract void applyEffect(Entity entity);
+
+    protected long effectInitialDelayTicks() {
+        return 1L;
+    }
+
+    protected long effectPeriodTicks() {
+        return 20L;
+    }
+
     public void onCarry(Entity carrier, Entity carried) {
         if (!trigger()) return;
-        if (isTarget(carried)){ // the carried entity is the target: push the state down immediately
-            pushDown(carrier.getUniqueId(), carried.getUniqueId(),true);
-        } else {
-            // Record the relationship so state can travel through this link later
-            linked.put(carried.getUniqueId(), carrier.getUniqueId());
-            boolean b = hasTarget.getOrDefault(carried.getUniqueId(), false);
-            if (b){ // the carried entity already has a target below it: propagate upward
-                pushDown(carrier.getUniqueId(),carried.getUniqueId(), true);
+        synchronized (lock) {
+            UUID carrierId = carrier.getUniqueId();
+            UUID carriedId = carried.getUniqueId();
+
+            if (isTarget(carried)) { // 被抱起的实体是目标：立即向下传播状态
+                pushDown(carrierId, carriedId, true);
+            } else {
+                linked.put(carriedId, carrierId);
+                if (hasTarget.getOrDefault(carriedId, false)) {
+                    //被抱的存在状态，向下传递
+                    pushDown(carrierId, carriedId, true);
+                }
             }
         }
     }
 
-    /**
-     * Walks down the carry chain and applies or clears the target state.
-     *
-     * @param uuid UUID of the entity whose state is being updated
-     * @param fa   UUID of the entity immediately below it (the one it carries)
-     * @param b    {@code true} to propagate the target state downward,
-     *             {@code false} to clear it
-     */
-    private void pushDown(UUID uuid,UUID fa, Boolean b){
-        UUID next;
-        if (b){
+    private void pushDown(UUID uuid, UUID fa, boolean add) {
+        if (add) {
             hasTarget.put(uuid, true);
-            withTarget.add(uuid);
-            withTarget.remove(fa);
-            next = linked.getOrDefault(uuid, null);
-            if (next == null) return;
-            withTarget.remove(uuid);
-        } else {
-            if (hasTarget.getOrDefault(fa, false)){
-                withTarget.add(fa);
+            deactivate(fa);
+
+            UUID next = linked.get(uuid);
+            if (next == null) {
+                activate(uuid);
+                return;
             }
-            withTarget.remove(uuid);
+            deactivate(uuid);
+            pushDown(next, uuid, true);
+        } else {
+            if (hasTarget.getOrDefault(fa, false)) {
+                activate(fa);
+            }
+            deactivate(uuid);
+
             Entity entity = Bukkit.getEntity(uuid);
             if (isTarget(entity)) return;
             hasTarget.put(uuid, false);
-            next = linked.getOrDefault(uuid, null);
+            UUID next = linked.get(uuid);
             if (next == null) return;
+            pushDown(next, uuid, false);
         }
-        pushDown(next,uuid, b);
     }
 
     /**
-     * Updates the tracked state after {@code carrier} releases {@code carried}.
-     *
-     * <p>If the released entity was the target, or the carrier still has a
-     * target below it, the state is recalculated downward. The link is removed
-     * when the released entity was not itself a target.
-     *
-     * @param carrier entity that was carrying
-     * @param carried entity that was released
+     * 将实体加入 {@link #withTarget} 并启动它的专属定时任务。
+     * 必须在持有 {@link #lock} 时调用。
      */
+    private void activate(UUID uuid) {
+        if (!withTarget.add(uuid)) return;
+
+        Entity entity = Bukkit.getEntity(uuid);
+        if (entity == null) return;
+
+        TaskHandle handle = MicheleScheduler.EntityScheduler_runAtFixedRate(
+                plugin,
+                entity,
+                () -> tick(uuid, entity),
+                () -> deactivate(uuid),
+                effectInitialDelayTicks(),
+                effectPeriodTicks());
+
+        if (handle != null) {
+            tasks.put(uuid, handle);
+        }
+    }
+
+    /**
+     * 将实体从 {@link #withTarget} 中移除并取消它的专属定时任务。
+     */
+    private void deactivate(UUID uuid) {
+        TaskHandle handle;
+        synchronized (lock) {
+            withTarget.remove(uuid);
+            handle = tasks.remove(uuid);
+        }
+        if (handle != null) {
+            handle.cancel();
+        }
+    }
+
+    /**
+     * 在实体所属的 region 线程上执行。
+     */
+    private void tick(UUID uuid, Entity entity) {
+        synchronized (lock) {
+            if (!withTarget.contains(uuid)) return;
+        }
+        if (!entity.isValid()) {
+            deactivate(uuid);
+            return;
+        }
+        applyEffect(entity);
+    }
+
     public void onDrop(Entity carrier, Entity carried) {
         if (!trigger()) return;
-        if (isTarget(carried) || hasTarget.getOrDefault(carrier.getUniqueId(), false)){
-            pushDown(carrier.getUniqueId(), carried.getUniqueId(),false);
-        }
-        if (!isTarget(carried)) {
-            linked.remove(carried.getUniqueId());
+        synchronized (lock) {
+            UUID carrierId = carrier.getUniqueId();
+            UUID carriedId = carried.getUniqueId();
+
+            if (isTarget(carried) || hasTarget.getOrDefault(carrierId, false)) {
+                pushDown(carrierId, carriedId, false);
+            }
+            if (!isTarget(carried)) {
+                linked.remove(carriedId);
+            }
         }
     }
 
-    /**
-     * Forgets all tracked state for a UUID.
-     *
-     * @param uuid UUID to remove
-     * @return {@code true} if the UUID was marked as having a target below it
-     */
     public boolean remove(UUID uuid) {
-        boolean removed = hasTarget.remove(uuid) != null;
-        withTarget.remove(uuid);
-        linked.remove(uuid);
+        TaskHandle handle;
+        boolean removed;
+        synchronized (lock) {
+            removed = hasTarget.remove(uuid) != null;
+            withTarget.remove(uuid);
+            linked.remove(uuid);
+            handle = tasks.remove(uuid);
+        }
+        if (handle != null) {
+            handle.cancel();
+        }
         return removed;
     }
 
-    /**
-     * Returns a snapshot of the entities that currently have a target below
-     * them in their carry chain.
-     *
-     * @return a copy of the tracked UUID list
-     */
+    public void clear() {
+        List<TaskHandle> handles;
+        synchronized (lock) {
+            handles = new ArrayList<>(tasks.values());
+            tasks.clear();
+            withTarget.clear();
+            hasTarget.clear();
+            linked.clear();
+        }
+        for (TaskHandle handle : handles) {
+            handle.cancel();
+        }
+    }
+
     public List<UUID> getWithTarget() {
-        return new ArrayList<>(withTarget);
+        synchronized (lock) {
+            return new ArrayList<>(withTarget);
+        }
     }
 }

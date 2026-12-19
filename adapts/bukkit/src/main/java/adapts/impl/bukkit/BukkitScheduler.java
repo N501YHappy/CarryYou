@@ -15,15 +15,24 @@ public class BukkitScheduler implements adapts.impl.schedulerImpl {
 
     @Override
     public void EntityScheduler_execute(Plugin plugin, Entity entity, Runnable task) {
-        Bukkit.getScheduler().runTask(plugin,task);
+        Bukkit.getScheduler().runTask(plugin, task);
     }
+
     @Override
-    public void EntityScheduler_runDelayed(Plugin plugin, Entity entity, Runnable task,long delay) {
-        Bukkit.getScheduler().runTaskLater(plugin,task,delay);
+    public void EntityScheduler_runDelayed(Plugin plugin, Entity entity, Runnable task, long delay) {
+        Bukkit.getScheduler().runTaskLater(plugin, task, delay);
     }
+
     @Override
-    public void AsyncScheduler_run(Plugin plugin,Runnable task){
-        Bukkit.getScheduler().runTaskAsynchronously(plugin,task);
+    public adapts.impl.TaskHandle EntityScheduler_runAtFixedRate(Plugin plugin, Entity entity,
+                                                                 Runnable task, Runnable retired,
+                                                                 long delay, long period) {
+        return new BukkitTaskHandle(Bukkit.getScheduler().runTaskTimer(plugin, task, delay, period));
+    }
+
+    @Override
+    public void AsyncScheduler_run(Plugin plugin, Runnable task) {
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, task);
     }
 
 

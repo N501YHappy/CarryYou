@@ -12,6 +12,7 @@ import org.bukkit.event.player.PlayerGameModeChangeEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import xyz.n501yhappy.carryyou.services.BreakService;
 import xyz.n501yhappy.carryyou.services.CarryService;
+import xyz.n501yhappy.carryyou.utils.state.ChickenState;
 
 import java.util.UUID;
 
@@ -58,6 +59,7 @@ public class CarryCleanupListener implements Listener { //这个监听器是为�
         if (entity instanceof Player) {
             breakService.remove(entityUUID);
         }
+        ChickenState.getInstance().remove(entityUUID);
     }
     @EventHandler
     public void onCreeperExplode(EntityExplodeEvent event) {

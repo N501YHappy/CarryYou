@@ -42,6 +42,12 @@ public final class MicheleScheduler {
         backend.EntityScheduler_runDelayed(plugin, entity, task, delay);
     }
 
+    public static TaskHandle EntityScheduler_runAtFixedRate(Plugin plugin, Entity entity,
+                                                            Runnable task, Runnable retired,
+                                                            long delay, long period) {
+        return backend.EntityScheduler_runAtFixedRate(plugin, entity, task, retired, delay, period);
+    }
+
     public static void AsyncScheduler_run(Plugin plugin, Runnable task) {
         backend.AsyncScheduler_run(plugin, task);
     }

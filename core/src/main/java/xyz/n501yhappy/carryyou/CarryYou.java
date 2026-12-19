@@ -12,7 +12,6 @@ import xyz.n501yhappy.carryyou.depends.gsit.GSitService;
 import xyz.n501yhappy.carryyou.depends.residence.ResidenceService;
 import xyz.n501yhappy.carryyou.depends.worldguard.WorldguardService;
 import xyz.n501yhappy.carryyou.listeners.*;
-import xyz.n501yhappy.carryyou.runnables.StateEffector;
 import xyz.n501yhappy.carryyou.services.BreakService;
 import xyz.n501yhappy.carryyou.services.CarryBlockService;
 import xyz.n501yhappy.carryyou.services.CooldownService;
@@ -23,6 +22,7 @@ import xyz.n501yhappy.carryyou.services.carryservice.CarryActionService;
 import xyz.n501yhappy.carryyou.utils.CarryLogger;
 import xyz.n501yhappy.carryyou.utils.Misc;
 import xyz.n501yhappy.carryyou.utils.methods.RideMethod;
+import xyz.n501yhappy.carryyou.utils.state.ChickenState;
 import adapts.impl.MicheleScheduler;
 
 public final class CarryYou extends JavaPlugin {
@@ -97,13 +97,9 @@ public final class CarryYou extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new CarryProtection(carryService), this);
         getServer().getPluginManager().registerEvents(new CreeperCharge(carryService), this);
         getServer().getPluginManager().registerEvents(new CycleListener(carryService), this);
-        getServer().getPluginManager().registerEvents(new PluginListener(), this);
         getServer().getPluginManager().registerEvents(new PickCarriedBlock(carryService, carryBlockService), this);
 
         getCommand("carryyou").setExecutor(new MainCommand(carryService, notificationService, messageService, this));
-
-        MicheleScheduler.GlobalRegionScheduler_runAtFixedRate(this,
-                new StateEffector(this, 20), 20L, 20);
 
         if(ConfigLoader.check_update) MicheleScheduler.AsyncScheduler_run(this, () -> new VersionCheck(this, messageService).checkVersion());
 
@@ -116,6 +112,7 @@ public final class CarryYou extends JavaPlugin {
     public void onDisable() {
         if (carryService != null) carryService.cleanup();
         if (carryBlockService != null) carryBlockService.cleanup();
+        ChickenState.getInstance().clear();
         if (versionReady) MicheleScheduler.cancelTasks(this);
         if (metrics != null) metrics.shutdown();
         CarryLogger.info(messageService.getMessage("Plugin.plugin-disabled"));

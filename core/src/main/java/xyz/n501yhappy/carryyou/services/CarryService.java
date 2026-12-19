@@ -119,6 +119,9 @@ public class CarryService extends CarryManagerAPI {
         if (carryMethod.carryOn(carrier, target)) {
             relationService.put(carrierUUID, targetUUID);
             breakService.remove(targetUUID);
+            if (!carryBlockService.isCarriedBlock(targetUUID)) {
+                ChickenState.getInstance().onCarry(carrier, target);
+            }
             return true;
         }
         return false;
@@ -154,10 +157,10 @@ public class CarryService extends CarryManagerAPI {
             return false;
         }
         breakService.remove(targetUUID);
+        ChickenState.getInstance().onDrop(carrier, target);
 
         Vector vec = ThrowVector.calcVector(carrier.getVelocity(), carrier.getLocation(), power);
         target.setVelocity(vec);
-        ChickenState.getInstance().onDrop(carrier, target);
 
         return true;
     }
