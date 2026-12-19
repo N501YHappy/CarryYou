@@ -3,7 +3,6 @@ package xyz.n501yhappy.carryyou;
 import neko.nms.NMSLoader;
 import java.util.logging.Level;
 
-import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.plugin.java.JavaPlugin;
 import xyz.n501yhappy.carryyou.commands.MainCommand;
@@ -13,7 +12,6 @@ import xyz.n501yhappy.carryyou.depends.gsit.GSitService;
 import xyz.n501yhappy.carryyou.depends.residence.ResidenceService;
 import xyz.n501yhappy.carryyou.depends.worldguard.WorldguardService;
 import xyz.n501yhappy.carryyou.listeners.*;
-import xyz.n501yhappy.carryyou.runnables.BreakRunnable;
 import xyz.n501yhappy.carryyou.runnables.StateEffector;
 import xyz.n501yhappy.carryyou.services.BreakService;
 import xyz.n501yhappy.carryyou.services.CarryBlockService;
@@ -63,12 +61,14 @@ public final class CarryYou extends JavaPlugin {
 
         carryBlockService = new CarryBlockService();
         cooldownService = new CooldownService();
+        breakService = new BreakService(messageService, notificationService);
         carryService = new CarryService(
                 carryBlockService,
                 cooldownService,
                 new RideMethod(),
                 messageService,
-                notificationService);
+                notificationService,
+                breakService);
     }
 
     @Override
@@ -90,8 +90,6 @@ public final class CarryYou extends JavaPlugin {
             else CarryLogger.info(message);
         });
 
-        breakService = new BreakService(messageService);
-
         CarryActionService carryActionService = new CarryActionService(carryService, cooldownService);
         getServer().getPluginManager().registerEvents(new CarryListener(carryService, carryActionService), this);
         getServer().getPluginManager().registerEvents(new BreakListener(carryService, notificationService, messageService, breakService), this);
@@ -104,8 +102,6 @@ public final class CarryYou extends JavaPlugin {
 
         getCommand("carryyou").setExecutor(new MainCommand(carryService, notificationService, messageService, this));
 
-        MicheleScheduler.GlobalRegionScheduler_runAtFixedRate(this,
-                new BreakRunnable(this, breakService, carryService, notificationService, messageService), 20L, 1);
         MicheleScheduler.GlobalRegionScheduler_runAtFixedRate(this,
                 new StateEffector(this, 20), 20L, 20);
 

@@ -36,7 +36,7 @@ public class CarryCleanupListener implements Listener { //这个监听器是为�
             Entity carrier = carryService.getCarrierEntityByTarget(playerUUID);
             if (carrier != null) carryService.dropForce(player,0);
         }
-        breakService.removePlayer(playerUUID);
+        breakService.remove(playerUUID);
     }
     @EventHandler
     public void onEntityDeath(EntityDeathEvent event) {
@@ -56,7 +56,7 @@ public class CarryCleanupListener implements Listener { //这个监听器是为�
             }
         }
         if (entity instanceof Player) {
-            breakService.removePlayer(entityUUID);
+            breakService.remove(entityUUID);
         }
     }
     @EventHandler
@@ -72,7 +72,7 @@ public class CarryCleanupListener implements Listener { //这个监听器是为�
             }
         }
         if (entity instanceof Player) {
-            breakService.removePlayer(entityUUID);
+            breakService.remove(entityUUID);
         }
     }
     // 切换旁观的时候
@@ -89,6 +89,6 @@ public class CarryCleanupListener implements Listener { //这个监听器是为�
             Entity carrier = carryService.getCarrierEntityByTarget(playerUUID);
             if (carrier != null) carryService.dropForce(player,0);
         }
-        breakService.removePlayer(playerUUID);
+        breakService.remove(playerUUID);
     }
 }

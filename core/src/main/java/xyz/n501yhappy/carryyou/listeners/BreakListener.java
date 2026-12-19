@@ -1,5 +1,11 @@
 package xyz.n501yhappy.carryyou.listeners;
 
+import carryyou.api.events.PlayerBreakEvent;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Particle;
+import org.bukkit.World;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -34,7 +40,9 @@ public class BreakListener implements Listener {
     public void onBreak(PlayerInteractEvent event) {
         Player player = event.getPlayer();
         UUID playerUUID = player.getUniqueId();
-        if (event.getAction() == Action.RIGHT_CLICK_AIR || event.getAction() == Action.RIGHT_CLICK_BLOCK) return;
+        Action action = event.getAction();
+        if (action != Action.LEFT_CLICK_AIR && action != Action.LEFT_CLICK_BLOCK) return;
+        if (event.isCancelled()) return;
         if (!carryService.isCarried(playerUUID)) return;
         event.setCancelled(true);
         if (player.hasPotionEffect(PotionEffectType.WEAKNESS) && !player.isOp()) {
@@ -45,7 +53,20 @@ public class BreakListener implements Listener {
             notificationService.warn(player, messageService.getMessage("Break.unbreak"));
             return;
         }
-        breakService.addScore(playerUUID,1);
+        breakService.click(player);
+        if (breakService.reachTarget(playerUUID)){
+            Entity carrier = carryService.getCarrierEntityByTarget(playerUUID);
+            if (carrier == null) return;
+            PlayerBreakEvent breakEvent = new PlayerBreakEvent(carrier, player);
+            Bukkit.getPluginManager().callEvent(breakEvent);
+            if (breakEvent.isCancelled()) return;
+
+            World world = player.getWorld();
+            Location particleLocation = player.getLocation();
+            world.spawnParticle(Particle.SMOKE_LARGE, particleLocation, 10, 0.5, 0.5, 0.5, 0.1);
+            world.spawnParticle(Particle.EXPLOSION_HUGE, particleLocation, 1);
+            carryService.dropForce(player,0);
+        }
     }
     @EventHandler
     public void onBreak_Dismount(EntityDismountEvent event) {

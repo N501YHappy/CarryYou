@@ -1,60 +1,74 @@
 package xyz.n501yhappy.carryyou.services;
 
+import org.bukkit.entity.Player;
 import xyz.n501yhappy.carryyou.configs.ConfigLoader;
 
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class BreakService {
     private static final int TARGET_SCORE = 20;
-    private static final long TIMEOUT_TIME = 2 * 1000L;
+    /* 使用纳秒可以让误差尽可能小 */
+    private static final long ONE_SECOND = 1_000_000_000L; // 纳秒
+    private static final long TIMEOUT_TIME = ONE_SECOND * 2; // 纳秒
 
     private final Map<UUID, Integer> score = new ConcurrentHashMap<>();
     private final Map<UUID, Long> lastActionTime = new ConcurrentHashMap<>();
-    private final Map<UUID, Long> lastSubTime = new ConcurrentHashMap<>();
+    /* 累加每次点击(click)的时间差，对于一个时间差，通过 1e9/cps 计算间隔，每次通过取间隔进行扣分，余数继续进行累积 */
+    private final Map<UUID, Long> diffRecorder = new ConcurrentHashMap<>();
 
     private final MessageService messageService;
+    private final NotificationService notificationService;
 
-    public BreakService(MessageService messageService) {
+
+    public BreakService(MessageService messageService, NotificationService notificationService) {
         this.messageService = messageService;
+        this.notificationService = notificationService;
     }
 
-    public void addScore(UUID uuid, int amount) {
-        score.merge(uuid, amount, Integer::sum);
-        lastActionTime.put(uuid, System.currentTimeMillis());
-    }
-
-    public void removePlayer(UUID uuid) {
-        score.remove(uuid);
-        lastActionTime.remove(uuid);
-        lastSubTime.remove(uuid);
-    }
-
-    public Set<UUID> trackedPlayers() {
-        return new HashSet<>(score.keySet());
-    }
-
-    public boolean isTimedOut(UUID uuid, long now) {
-        Long last = lastActionTime.get(uuid);
-        return last != null && now - last > TIMEOUT_TIME;
-    }
-
-    public void decayScore(UUID uuid, long now) {
-        Long lastSub = lastSubTime.get(uuid);
-        if (lastSub == null || now - lastSub > 1000 / ConfigLoader.needed_cps) {
-            lastSubTime.put(uuid, now);
-            Integer currentScore = score.get(uuid);
-            if (currentScore != null) {
-                score.put(uuid, currentScore > 0 ? currentScore - 1 : 0);
-            }
+    public void click(Player player){
+        UUID playerUUID = player.getUniqueId();
+        long currentTime = System.nanoTime();
+        if (!lastActionTime.containsKey(playerUUID)) lastActionTime.put(playerUUID,currentTime);
+        long lastAction = lastActionTime.get(playerUUID);
+        long diff = currentTime - lastAction;
+        if (diff >= TIMEOUT_TIME){
+            remove(playerUUID);
+        }else {
+            diffRecorder.merge(playerUUID,diff,Long::sum);
+            long interval = (long) (ONE_SECOND/ConfigLoader.needed_cps);
+            int needToSub = (int) (diffRecorder.get(playerUUID) / interval);
+            long remains = (diffRecorder.get(playerUUID) % interval);
+            diffRecorder.put(playerUUID,remains);
+            subtract(playerUUID,needToSub);
         }
+        score.merge(playerUUID,1,Integer::sum);
+        lastActionTime.put(playerUUID,currentTime);
+        notificationService.title(player,progressBar(playerUUID),
+                messageService.getMessage("Break.break-free-subtitle"),0,20,10);
     }
 
-    public boolean hasReachedTarget(UUID uuid) {
-        return score.getOrDefault(uuid, 0) >= TARGET_SCORE;
+    public boolean reachTarget(UUID uuid){
+        if (score.getOrDefault(uuid, 0) >= TARGET_SCORE){
+            remove(uuid);
+            return true;
+        }
+        return false;
+    }
+
+    public void remove(UUID playerUUID){
+        score.remove(playerUUID);
+        lastActionTime.remove(playerUUID);
+        diffRecorder.remove(playerUUID);
+    }
+
+    private boolean subtract(UUID uuid,int score_to_sub){
+        if (score.containsKey(uuid)){
+            score.put(uuid,(Math.max(0, score.get(uuid) - score_to_sub)));
+            return true;
+        }
+        return false;
     }
 
     public String progressBar(UUID uuid) {

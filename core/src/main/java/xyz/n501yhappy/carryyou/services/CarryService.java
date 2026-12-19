@@ -29,12 +29,14 @@ public class CarryService extends CarryManagerAPI {
     private final CarryMethod carryMethod;
     private final MessageService messageService;
     private final NotificationService notificationService;
+    private final BreakService breakService;
 
     public CarryService(CarryBlockService carryBlockService,
                         CooldownService cooldownService,
                         CarryMethod carryMethod,
                         MessageService messageService,
-                        NotificationService notificationService) {
+                        NotificationService notificationService,
+                        BreakService breakService) {
         instance = this;
         this.relationService = new CarryRelationService();
         this.carryBlockService = carryBlockService;
@@ -42,6 +44,7 @@ public class CarryService extends CarryManagerAPI {
         this.carryMethod = carryMethod;
         this.messageService = messageService;
         this.notificationService = notificationService;
+        this.breakService = breakService;
     }
 
     public static CarryService getInstance() {
@@ -70,6 +73,7 @@ public class CarryService extends CarryManagerAPI {
             CarryBlockUtils.dropAsItem(carriedBlock,carrier.getLocation());
             carryBlockService.remove(carried);
             relationService.remove(carrier.getUniqueId(), carried);
+            breakService.remove(carried);
             return true;
         }
 
@@ -79,10 +83,12 @@ public class CarryService extends CarryManagerAPI {
         if (result == CarryBlockService.DropResult.SUCCESS) {
             relationService.remove(carrier.getUniqueId(), carried);
             ChickenState.getInstance().remove(carried);
+            breakService.remove(carried);
             return true;
         }
         if (result == CarryBlockService.DropResult.NOT_EXISTS) {
             relationService.remove(carrier.getUniqueId(), carried);
+            breakService.remove(carried);
         }
         return false;
     }
@@ -112,6 +118,7 @@ public class CarryService extends CarryManagerAPI {
 
         if (carryMethod.carryOn(carrier, target)) {
             relationService.put(carrierUUID, targetUUID);
+            breakService.remove(targetUUID);
             return true;
         }
         return false;
@@ -129,6 +136,7 @@ public class CarryService extends CarryManagerAPI {
             relationService.remove(carrierUUID, targetUUID);
             carryBlockService.remove(targetUUID);
             ChickenState.getInstance().remove(targetUUID);
+            breakService.remove(targetUUID);
             return false;
         }
 
@@ -138,10 +146,14 @@ public class CarryService extends CarryManagerAPI {
             if (event.isCancelled()) return false;
         }
 
-        carryMethod.drop(carrier, target);
-        relationService.remove(carrierUUID, targetUUID);
-
         if (carryBlockService.isCarriedBlock(targetUUID)) throw new UnexpectedBlockObject(targetUUID);
+
+        relationService.remove(carrierUUID, targetUUID);
+        if (!carryMethod.drop(carrier, target)) {
+            relationService.put(carrierUUID, targetUUID);
+            return false;
+        }
+        breakService.remove(targetUUID);
 
         Vector vec = ThrowVector.calcVector(carrier.getVelocity(), carrier.getLocation(), power);
         target.setVelocity(vec);
