@@ -246,6 +246,10 @@ public class CarryService extends CarryManagerAPI {
         return relationService.isCarryDisabled(uuid);
     }
 
+    public CarryMethod getCarryMethod() {
+        return carryMethod;
+    }
+
     public boolean checkCarry(Player player, Entity target) {
         if (relationService.isCarryDisabled(target.getUniqueId())) return false;
 

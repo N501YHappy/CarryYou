@@ -13,10 +13,12 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.potion.PotionEffectType;
 import org.spigotmc.event.entity.EntityDismountEvent;
+import xyz.n501yhappy.carryyou.configs.ConfigLoader;
 import xyz.n501yhappy.carryyou.services.BreakService;
 import xyz.n501yhappy.carryyou.services.MessageService;
 import xyz.n501yhappy.carryyou.services.CarryService;
 import xyz.n501yhappy.carryyou.services.NotificationService;
+import xyz.n501yhappy.carryyou.utils.methods.RideMethod;
 
 import java.util.UUID;
 
@@ -36,8 +38,13 @@ public class BreakListener implements Listener {
         this.breakService = breakService;
     }
 
+    private boolean enabled(){
+        return (ConfigLoader.needed_cps > 0.0d);
+    }
+
     @EventHandler
     public void onBreak(PlayerInteractEvent event) {
+        if(!enabled()) return;
         Player player = event.getPlayer();
         UUID playerUUID = player.getUniqueId();
         Action action = event.getAction();
@@ -70,6 +77,12 @@ public class BreakListener implements Listener {
     }
     @EventHandler
     public void onBreak_Dismount(EntityDismountEvent event) {
+        if(!enabled()) {
+            if (carryService.getCarryMethod() instanceof RideMethod){
+                carryService.dropForce(event.getEntity(),0);
+            }
+            return;
+        }
         if (!carryService.isCarrying(event.getDismounted().getUniqueId())) return;
         if(event.getEntity() instanceof Player player){
             UUID playerUUID = player.getUniqueId();
