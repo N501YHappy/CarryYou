@@ -1,6 +1,6 @@
 package xyz.n501yhappy.carryyou.listeners;
 
-import neko.nms.entitys.BlockEntityFactory;
+import org.bukkit.block.BlockState;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
@@ -17,6 +17,7 @@ import xyz.n501yhappy.carryyou.CarryYou;
 import carryyou.api.models.CarriedBlock;
 import xyz.n501yhappy.carryyou.services.CarryBlockService;
 import xyz.n501yhappy.carryyou.services.CarryService;
+import xyz.n501yhappy.carryyou.utils.BlockEntity;
 
 public class PickCarriedBlock implements Listener {
     private final CarryService carryService;
@@ -39,11 +40,13 @@ public class PickCarriedBlock implements Listener {
 
         ItemStack itemStack = itemEntity.getItemStack();
 
-        Entity blockEntity = BlockEntityFactory.getInstance().create(player,itemStack).get(player.getLocation());
-        CarriedBlock carriedBlock = new CarriedBlock(player.getUniqueId(),itemStack.getType(), ((BlockStateMeta) itemStack.getItemMeta()).getBlockState());
+        BlockState blockState = ((BlockStateMeta) itemStack.getItemMeta()).getBlockState();
 
-        carryService.carryEntity(player,blockEntity);
-        carryBlockService.register(blockEntity.getUniqueId(),carriedBlock);
+        Entity blockEntity = BlockEntity.generate(blockState.getBlockData(), itemEntity.getLocation());
+        CarriedBlock carriedBlock = new CarriedBlock(player.getUniqueId(), itemStack.getType(), blockState);
+
+        carryService.carryEntity(player, blockEntity);
+        carryBlockService.register(blockEntity.getUniqueId(), carriedBlock);
 
         itemEntity.remove();
     }

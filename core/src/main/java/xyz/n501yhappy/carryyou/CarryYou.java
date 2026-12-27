@@ -1,6 +1,5 @@
 package xyz.n501yhappy.carryyou;
 
-import neko.nms.NMSLoader;
 import java.util.logging.Level;
 
 import org.bukkit.NamespacedKey;
@@ -68,12 +67,6 @@ public final class CarryYou extends JavaPlugin {
         ResidenceService.getInstance().registerFlag();
         DominionService.getInstance().registerFlag();
         GSitService.getInstance().registerListener(this);
-
-        NMSLoader.init((level, message, error) -> {
-            if (error != null) CarryLogger.error(message, error);
-            else if (level == Level.WARNING) CarryLogger.warn(message);
-            else CarryLogger.info(message);
-        });
 
         CarryActionService carryActionService = new CarryActionService(carryService, cooldownService);
         getServer().getPluginManager().registerEvents(new CarryListener(carryService, carryActionService), this);

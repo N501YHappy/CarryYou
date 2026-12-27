@@ -1,22 +1,22 @@
 package xyz.n501yhappy.carryyou.services;
 
-import neko.nms.entitys.BlockEntityFactory;
-import neko.nms.entitys.BlockEntityImpl;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.inventory.EquipmentSlot;
-import org.bukkit.inventory.ItemStack;
 import carryyou.api.models.CarriedBlock;
+import org.bukkit.util.Transformation;
+import org.joml.AxisAngle4f;
+import org.joml.Vector3f;
+import xyz.n501yhappy.carryyou.utils.BlockEntity;
 import xyz.n501yhappy.carryyou.utils.CarryBlockUtils;
-import xyz.n501yhappy.carryyou.utils.state.ChickenState;
-
-import javax.imageio.plugins.tiff.ExifParentTIFFTagSet;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -24,40 +24,37 @@ import java.util.concurrent.ConcurrentHashMap;
 public class CarryBlockService {
     private final Map<UUID, CarriedBlock> carriedBlocks = new ConcurrentHashMap<>();
 
-    public CarryBlockService() {}
+    public CarryBlockService() {
+    }
 
-    public enum DropResult{
+    public enum DropResult {
         SUCCESS,
         CANCELLED,
         NOT_EXISTS
     }
 
-    public Entity carryUp(Player player, Block block){
-        BlockBreakEvent break_event = new BlockBreakEvent(block,player);
+    public Entity carryUp(Player player, Block block) {
+        BlockBreakEvent break_event = new BlockBreakEvent(block, player);
         Bukkit.getServer().getPluginManager().callEvent(break_event);
         if (break_event.isCancelled()) return null;
 
-        ItemStack itemStack= new ItemStack(block.getType());
-        BlockEntityImpl blockEntity = BlockEntityFactory.getInstance().create(player,itemStack);
-        if (blockEntity == null) return null;
+        Entity carried = BlockEntity.generate(block,block.getLocation());
 
-        Entity carried = blockEntity.get(block.getLocation());
-
-        CarriedBlock carriedBlock = new CarriedBlock(player.getUniqueId(),block);
+        CarriedBlock carriedBlock = new CarriedBlock(player.getUniqueId(), block);
         block.setType(Material.AIR);
         register(carried.getUniqueId(), carriedBlock);
 
         return carried;
     }
 
-    public void rollback(Entity carried,Block source){
+    public void rollback(Entity carried, Block source) {
         CarriedBlock snapshot = remove(carried.getUniqueId());
-        if(snapshot != null){
+        if (snapshot != null) {
             CarryBlockUtils.applyCarriedBlock(source, snapshot);
         }
     }
 
-    public DropResult drop(Player player, UUID carried, Block clickedBlock, BlockFace face){
+    public DropResult drop(Player player, UUID carried, Block clickedBlock, BlockFace face) {
         Block target_block = player.getWorld().getBlockAt(clickedBlock.getLocation().add(face.getDirection()));
 
         BlockPlaceEvent place_event = new BlockPlaceEvent(
@@ -78,7 +75,7 @@ public class CarryBlockService {
             return DropResult.NOT_EXISTS;
         }
 
-        CarryBlockUtils.applyCarriedBlock(target_block,carried_block);
+        CarryBlockUtils.applyCarriedBlock(target_block, carried_block);
         remove(carried);
         return DropResult.SUCCESS;
     }
@@ -97,7 +94,7 @@ public class CarryBlockService {
 
     public CarriedBlock remove(UUID entityId) {
         Entity blockEntity = Bukkit.getEntity(entityId);
-        if(blockEntity != null) blockEntity.remove();
+        if (blockEntity != null) blockEntity.remove();
         return carriedBlocks.remove(entityId);
     }
 
