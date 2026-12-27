@@ -17,11 +17,11 @@ repositories {
     maven("https://maven.enginehub.org/repo/") //Worldguard
 }
 dependencies {
-    compileOnly("io.papermc.paper:paper-api:1.17-R0.1-SNAPSHOT")
+    compileOnly("io.papermc.paper:paper-api:1.20.1-R0.1-SNAPSHOT")
 
-    implementation("net.kyori:adventure-text-serializer-ansi:5.2.0")
-    implementation("net.kyori:adventure-text-minimessage:4.22.0")
-    implementation("net.kyori:adventure-text-serializer-legacy:5.2.0")
+    implementation("net.kyori:adventure-text-serializer-ansi:4.14.0")
+    implementation("net.kyori:adventure-text-minimessage:4.14.0")
+    implementation("net.kyori:adventure-text-serializer-legacy:4.14.0")
 
 
     compileOnly(rootProject.fileTree("libs"))
@@ -49,7 +49,7 @@ java {
     }
 }
 tasks.withType<JavaCompile>().configureEach {
-    options.release = 21
+    options.release = 17
 }
 
 tasks.processResources {

@@ -10,6 +10,8 @@ import org.bukkit.entity.Player;
 import xyz.n501yhappy.carryyou.configs.ConfigLoader;
 import xyz.n501yhappy.carryyou.utils.Misc;
 
+import java.time.Duration;
+
 /**
  * 向玩家或控制台发送格式化、带颜色的消息和标题。
  */
@@ -120,7 +122,10 @@ public class NotificationService {
         Title titleComponent = Title.title(
                 LegacyComponentSerializer.legacySection().deserialize(title),
                 LegacyComponentSerializer.legacySection().deserialize(subtitle),
-                fadeIn, stay, fadeOut
+                Title.Times.times(
+                        Duration.ofMillis(fadeIn * 50L),
+                        Duration.ofMillis(stay * 50L),
+                        Duration.ofMillis(fadeOut * 50L))
         );
         if (Misc.isPaper()) {
             player.showTitle(titleComponent);

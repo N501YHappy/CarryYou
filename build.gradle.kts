@@ -36,7 +36,6 @@ java {
         languageVersion = JavaLanguageVersion.of(21)
     }
 }
-// 插件能否在 1.17.1(Java 17)服务器上运行取决于字节码版本,所以所有模块默认 release 17。
 subprojects {
     tasks.withType<JavaCompile>().configureEach {
         options.release = 17
