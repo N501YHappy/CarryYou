@@ -23,7 +23,7 @@ public class TargetTrace {
                 direction,
                 (player.getGameMode() == GameMode.CREATIVE ? MAX_RAY_DISTANCE_CREATIVE : MAX_RAY_DISTANCE),
                 FluidCollisionMode.NEVER,
-                true,
+                false,
                 0.1,
                 entity -> !entity.equals(player) && !entity.isDead()
         );
