@@ -17,6 +17,9 @@ permissions:
   carryyou.reload:
     description: 允许重新加载插件配置
     default: op
+  carryyou.debug:
+    description: 允许查看抓举调试信息
+    default: op
   carryyou.uncarried:
     description: 抱不了！
     default: false

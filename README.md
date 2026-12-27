@@ -139,12 +139,14 @@ CarryYou 是一个可以玩家**抱起来并携带**其他实体（包括 TNT �
 | `/cy on` | 允许自己被抱起 | `carryyou.can_toggle` |
 | `/cy off` | 禁止自己被抱起 | `carryyou.can_toggle` |
 | `/cy reload` | 重新加载插件配置 | `carryyou.reload` |
+| `/cy debug [player]` | 查看当前抓举状态 用来调试的 | `carryyou.debug` |
 
 ### 权限节点
 
 | 权限 | 说明 | 默认值 |
 | :--- | :--- | :--- |
 | `carryyou.reload` | 允许重新加载插件配置 | `op` |
+| `carryyou.debug` | 允许查看抓举调试信息 | `op` |
 | `carryyou.uncarried` | 禁止被抓取（“抱不了！”） | `false` |
 | `carryyou.unbreak` | 禁止挣脱（“跑不了！”） | `false` |
 | `carryyou.can` | 允许抱起他人 | `true` |

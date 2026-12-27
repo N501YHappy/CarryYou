@@ -1,9 +1,11 @@
 package xyz.n501yhappy.carryyou.commands;
 
+import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import xyz.n501yhappy.carryyou.configs.ConfigLoader;
@@ -11,10 +13,12 @@ import xyz.n501yhappy.carryyou.services.MessageService;
 import xyz.n501yhappy.carryyou.services.CarryService;
 import xyz.n501yhappy.carryyou.services.NotificationService;
 import xyz.n501yhappy.carryyou.utils.CarryLogger;
+import xyz.n501yhappy.carryyou.utils.state.ChickenState;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 public class MainCommand implements CommandExecutor, TabExecutor {
@@ -23,7 +27,7 @@ public class MainCommand implements CommandExecutor, TabExecutor {
     private final MessageService messageService;
     private final JavaPlugin plugin;
 
-    private static final List<String> SUB_COMMANDS = Arrays.asList("on", "off", "reload");
+    private static final List<String> SUB_COMMANDS = Arrays.asList("on", "off", "reload", "debug");
 
     public MainCommand(CarryService carryService,
                        NotificationService notificationService,
@@ -55,8 +59,54 @@ public class MainCommand implements CommandExecutor, TabExecutor {
             return true;
         } else if (args[0].equalsIgnoreCase("off")) {
             handleToggle(sender,"off");
+        } else if (args[0].equalsIgnoreCase("debug")) {
+            handleDebug(sender, args);
         }
         return true;
+    }
+
+    private void handleDebug(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("carryyou.debug")) {
+            notificationService.warn(sender, messageService.getMessage("Command.no-permission"));
+            return;
+        }
+
+        Player target;
+        if (args.length >= 2) {
+            target = Bukkit.getPlayerExact(args[1]);
+            if (target == null) {
+                notificationService.warn(sender, "Player not found: " + args[1]);
+                return;
+            }
+        } else if (sender instanceof Player player) {
+            target = player;
+        } else {
+            notificationService.error(sender, messageService.getMessage("Plugin.command-sender-error"));
+            return;
+        }
+
+        UUID uuid = target.getUniqueId();
+        notificationService.info(sender, "Debug info - " + target.getName() + " (" + uuid + ")");
+        notificationService.info(sender, "isCarrying: " + carryService.isCarrying(uuid));
+        notificationService.info(sender, "isCarried: " + carryService.isCarried(uuid));
+        notificationService.info(sender, "target: " + formatEntity(carryService.getTargetByCarrier(uuid)));
+        notificationService.info(sender, "carrier: " + formatEntity(carryService.getCarrierByTarget(uuid)));
+        notificationService.info(sender, "isCarryingBlock: " + carryService.isCarryingBlock(uuid));
+        notificationService.info(sender, "isCarriedBlock: " + carryService.isCarriedBlock(uuid));
+        notificationService.info(sender, "carryDisabled: " + carryService.isCarryDisabled(uuid));
+        notificationService.info(sender, "withTarget: " + ChickenState.getInstance().isWithTarget(uuid));
+        notificationService.info(sender, "hasTarget: " + ChickenState.getInstance().hasTarget(uuid));
+    }
+
+    private String formatEntity(UUID uuid) {
+        if (uuid == null) {
+            return "Anon's Chest?!";
+        }
+        Entity entity = Bukkit.getEntity(uuid);
+        if (entity == null) {
+            return uuid.toString();
+        }
+        return entity.getName() + " (" + uuid + ")";
     }
 
     private boolean handleReload(CommandSender sender) {
@@ -100,8 +150,18 @@ public class MainCommand implements CommandExecutor, TabExecutor {
                         if (s.equals("reload")) {
                             return sender.hasPermission("carryyou.reload");
                         }
+                        if (s.equals("debug")) {
+                            return sender.hasPermission("carryyou.debug");
+                        }
                         return false;
                     })
+                    .collect(Collectors.toList());
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("debug") && sender.hasPermission("carryyou.debug")) {
+            String input = args[1].toLowerCase();
+            return Bukkit.getOnlinePlayers().stream()
+                    .map(Player::getName)
+                    .filter(name -> name.toLowerCase().startsWith(input))
                     .collect(Collectors.toList());
         }
         return new ArrayList<>();

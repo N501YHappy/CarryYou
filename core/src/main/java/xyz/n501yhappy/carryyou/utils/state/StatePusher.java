@@ -203,4 +203,16 @@ public abstract class StatePusher {
             return new ArrayList<>(withTarget);
         }
     }
+
+    public boolean isWithTarget(UUID uuid) {
+        synchronized (lock) {
+            return withTarget.contains(uuid);
+        }
+    }
+
+    public boolean hasTarget(UUID uuid) {
+        synchronized (lock) {
+            return Boolean.TRUE.equals(hasTarget.get(uuid));
+        }
+    }
 }
