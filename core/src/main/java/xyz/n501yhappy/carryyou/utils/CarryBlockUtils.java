@@ -5,6 +5,8 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.Furnace;
 import org.bukkit.block.Sign;
+import org.bukkit.block.sign.Side;
+import org.bukkit.block.sign.SignSide;
 import org.bukkit.entity.Item;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BlockStateMeta;
@@ -28,7 +30,7 @@ public class CarryBlockUtils {
      * <ul>
      *   <li>箱子：恢复容器内的物品</li>
      *   <li>熔炉：恢复物品、燃烧时间与烧炼进度</li>
-     *   <li>木牌：恢复文字内容、颜色与发光状态</li>
+     *   <li>木牌：恢复前后两面的文字内容、颜色、发光状态与涂蜡状态</li>
      *   <li>潜影盒：恢复容器内的物品</li>
      * </ul>
      * 其他类型只恢复方块本身，不做额外处理。
@@ -52,12 +54,18 @@ public class CarryBlockUtils {
             dstFurnace.setCookTime(srcFurnace.getCookTime());
             dstFurnace.setCookTimeTotal(srcFurnace.getCookTimeTotal());
         } else if (state instanceof Sign dstSign && source instanceof Sign srcSign) {
-            String[] lines = srcSign.getLines();
-            for (int i = 0; i < lines.length; i++) {
-                dstSign.setLine(i, lines[i]);
+            for (Side side : Side.values()) {
+                SignSide dstSide = dstSign.getSide(side);
+                SignSide srcSide = srcSign.getSide(side);
+                String[] lines = srcSide.getLines();
+                for (int i = 0; i < lines.length; i++) {
+                    dstSide.setLine(i, lines[i]);
+                }
+                dstSide.setColor(srcSide.getColor());
+                dstSide.setGlowingText(srcSide.isGlowingText());
             }
-            dstSign.setColor(srcSign.getColor());
-            dstSign.setGlowingText(srcSign.isGlowingText());
+            dstSign.setWaxed(srcSign.isWaxed());
+            dstSign.update(true, false);
         } else if (state instanceof org.bukkit.block.ShulkerBox dstShulker && source instanceof org.bukkit.block.ShulkerBox srcShulker) {
             dstShulker.getInventory().setContents(srcShulker.getInventory().getContents());
         }

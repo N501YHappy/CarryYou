@@ -1,5 +1,6 @@
 package xyz.n501yhappy.carryyou.listeners;
 
+import carryyou.api.models.CarriedBlock;
 import org.bukkit.block.BlockState;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
@@ -14,7 +15,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BlockStateMeta;
 import org.bukkit.persistence.PersistentDataType;
 import xyz.n501yhappy.carryyou.CarryYou;
-import carryyou.api.models.CarriedBlock;
 import xyz.n501yhappy.carryyou.services.CarryBlockService;
 import xyz.n501yhappy.carryyou.services.CarryService;
 import xyz.n501yhappy.carryyou.utils.BlockEntity;
