@@ -29,10 +29,6 @@ dependencies {
 
     compileOnly("cn.lunadeer:DominionAPI:4.7.3")
 
-    implementation(project(":adapts:shared"))
-    implementation(project(":adapts:folia"))
-    implementation(project(":adapts:bukkit"))
-
     implementation(project(":plugin-api"))
 
     File("nms").listFiles()?.forEach { file ->

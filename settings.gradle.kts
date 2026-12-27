@@ -1,11 +1,6 @@
 rootProject.name = "CarryYou"
 include(":core")
 
-include(":adapts:folia")
-
-include(":adapts:bukkit")
-include(":adapts:shared")
-
 include(":plugin-api")
 include(":nms")
 

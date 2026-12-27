@@ -54,8 +54,6 @@ tasks {
         }
     }
     shadowJar {
-        relocate("adapts.impl", "xyz.n501yhappy.carryyou.adapts")
         relocate("neko.nms", "xyz.n501yhappy.carryyou.nms")
-
     }
 }

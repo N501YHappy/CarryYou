@@ -5,7 +5,6 @@ api-version: '1.16'
 prefix: CarryYou
 authors: [ N501YHappy ]
 description: 把生物拿在手上
-folia-supported: true
 softdepend: [WorldGuard,Residence,Dominion,GSit]
 
 commands:

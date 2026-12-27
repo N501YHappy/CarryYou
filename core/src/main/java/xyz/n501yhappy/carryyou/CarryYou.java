@@ -20,10 +20,8 @@ import xyz.n501yhappy.carryyou.services.CarryService;
 import xyz.n501yhappy.carryyou.services.NotificationService;
 import xyz.n501yhappy.carryyou.services.carryservice.CarryActionService;
 import xyz.n501yhappy.carryyou.utils.CarryLogger;
-import xyz.n501yhappy.carryyou.utils.Misc;
 import xyz.n501yhappy.carryyou.utils.methods.RideMethod;
 import xyz.n501yhappy.carryyou.utils.state.ChickenState;
-import adapts.impl.MicheleScheduler;
 
 public final class CarryYou extends JavaPlugin {
     public static JavaPlugin instance;
@@ -36,7 +34,6 @@ public final class CarryYou extends JavaPlugin {
     private BreakService breakService;
 
     private Metrics metrics;
-    private boolean versionReady;
 
     public static final NamespacedKey CARRIED_BLOCK_KEY = new NamespacedKey("carryyou","carried_block");
 
@@ -48,14 +45,6 @@ public final class CarryYou extends JavaPlugin {
         notificationService = new NotificationService();
 
         new CarryLogger(this, notificationService,getLogger());
-
-        try {
-            MicheleScheduler.init(Misc.isPaper());
-            versionReady = true;
-        } catch (Exception e) {
-            CarryLogger.error(messageService.getMessage("Plugin.plugin-error"), e);
-            return;
-        }
 
         WorldguardService.getInstance().registerFlag();
 
@@ -73,10 +62,6 @@ public final class CarryYou extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        if (!versionReady) {
-            getServer().getPluginManager().disablePlugin(this);
-            return;
-        }
         ConfigLoader.load(this, messageService);
 
 
@@ -101,7 +86,9 @@ public final class CarryYou extends JavaPlugin {
 
         getCommand("carryyou").setExecutor(new MainCommand(carryService, notificationService, messageService, this));
 
-        if(ConfigLoader.check_update) MicheleScheduler.AsyncScheduler_run(this, () -> new VersionCheck(this, messageService).checkVersion());
+        if (ConfigLoader.check_update) {
+            getServer().getScheduler().runTaskAsynchronously(this, () -> new VersionCheck(this, messageService).checkVersion());
+        }
 
         CarryLogger.info(messageService.getMessage("Plugin.plugin-enabled"));
 
@@ -113,7 +100,7 @@ public final class CarryYou extends JavaPlugin {
         if (carryService != null) carryService.cleanup();
         if (carryBlockService != null) carryBlockService.cleanup();
         ChickenState.getInstance().clear();
-        if (versionReady) MicheleScheduler.cancelTasks(this);
+        getServer().getScheduler().cancelTasks(this);
         if (metrics != null) metrics.shutdown();
         CarryLogger.info(messageService.getMessage("Plugin.plugin-disabled"));
     }

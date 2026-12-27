@@ -1,10 +1,9 @@
 package xyz.n501yhappy.carryyou.utils.state;
 
-import adapts.impl.MicheleScheduler;
-import adapts.impl.TaskHandle;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Entity;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.scheduler.BukkitTask;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -25,7 +24,7 @@ public abstract class StatePusher {
     private final Map<UUID, Boolean> hasTarget = new HashMap<>(); // 所在链上是否有目标生物
     private final Set<UUID> withTarget = new HashSet<>(); // 真正要有effect的那些
     private final Map<UUID, UUID> linked = new HashMap<>(); // 被抱起实体 -> 抱起者
-    private final Map<UUID, TaskHandle> tasks = new HashMap<>(); //记录每个实体对应的effect task
+    private final Map<UUID, BukkitTask> tasks = new HashMap<>(); //记录每个实体对应的effect task
 
     /**
      * 构造方法
@@ -119,24 +118,19 @@ public abstract class StatePusher {
         Entity entity = Bukkit.getEntity(uuid);
         if (entity == null) return;
 
-        TaskHandle handle = MicheleScheduler.EntityScheduler_runAtFixedRate(
+        BukkitTask handle = Bukkit.getScheduler().runTaskTimer(
                 plugin,
-                entity,
                 () -> tick(uuid, entity),
-                () -> deactivate(uuid),
                 effectInitialDelayTicks(),
                 effectPeriodTicks());
-
-        if (handle != null) {
-            tasks.put(uuid, handle);
-        }
+        tasks.put(uuid, handle);
     }
 
     /**
      * 将实体从 {@link #withTarget} 中移除并取消它的专属定时任务。
      */
     private void deactivate(UUID uuid) {
-        TaskHandle handle;
+        BukkitTask handle;
         synchronized (lock) {
             withTarget.remove(uuid);
             handle = tasks.remove(uuid);
@@ -147,7 +141,7 @@ public abstract class StatePusher {
     }
 
     /**
-     * 在实体所属的 region 线程上执行。
+     * 在服务端主线程上执行。
      */
     private void tick(UUID uuid, Entity entity) {
         synchronized (lock) {
@@ -176,7 +170,7 @@ public abstract class StatePusher {
     }
 
     public boolean remove(UUID uuid) {
-        TaskHandle handle;
+        BukkitTask handle;
         boolean removed;
         synchronized (lock) {
             removed = hasTarget.remove(uuid) != null;
@@ -191,7 +185,7 @@ public abstract class StatePusher {
     }
 
     public void clear() {
-        List<TaskHandle> handles;
+        List<BukkitTask> handles;
         synchronized (lock) {
             handles = new ArrayList<>(tasks.values());
             tasks.clear();
@@ -199,7 +193,7 @@ public abstract class StatePusher {
             hasTarget.clear();
             linked.clear();
         }
-        for (TaskHandle handle : handles) {
+        for (BukkitTask handle : handles) {
             handle.cancel();
         }
     }

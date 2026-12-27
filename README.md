@@ -29,9 +29,6 @@
 
 <p>
   <img alt="Minecraft Version" src="https://img.shields.io/badge/%E6%B8%B8%E6%88%8F%E7%89%88%E6%9C%AC-1.17.1%2B-4E6B33?logo=luanti" />
-  <a href="https://papermc.io/software/folia/">
-    <img alt="Folia" src="https://img.shields.io/badge/Folia-%E6%94%AF%E6%8C%81-EEEEEE?logo=thymeleaf" />
-  </a>
   <img alt="License" src="https://img.shields.io/badge/License-GPL--2.0-blue" />
 </p>
 
@@ -160,7 +157,6 @@ CarryYou 是一个可以玩家**抱起来并携带**其他实体（包括 TNT �
 ### 服务端
 
 - 支持 **Bukkit / Spigot / Paper** 1.17.1 及以上版本。
-- 原生支持 **Folia**。
 
 ### 支持一些东西
 
