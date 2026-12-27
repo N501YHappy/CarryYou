@@ -19,4 +19,9 @@ public class RideMethod implements CarryMethod {
     public boolean drop(Entity carrier, Entity carried) {
         return carrier.removePassenger(carried);
     }
+
+    @Override
+    public String getName() {
+        return getClass().getSimpleName();
+    }
 }

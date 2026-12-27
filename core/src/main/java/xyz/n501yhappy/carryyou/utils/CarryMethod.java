@@ -32,4 +32,12 @@ public interface CarryMethod {
      * @return 如果成功则返回 {@code true}
      */
     boolean drop(Entity carrier,Entity carried);
+
+
+    /**
+     * 返回当前抓举方式的名字（类名）
+     *
+     * @return 返回类名
+     */
+    String getName();
 }

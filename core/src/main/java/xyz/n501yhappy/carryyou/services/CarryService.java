@@ -19,6 +19,7 @@ import xyz.n501yhappy.carryyou.utils.state.ChickenState;
 
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class CarryService extends CarryManagerAPI {
 
@@ -27,6 +28,7 @@ public class CarryService extends CarryManagerAPI {
     private final CarryBlockService carryBlockService;
     private final CooldownService cooldownService;
     private final CarryMethod carryMethod;
+    private final Map<UUID, String> carryMethodNames = new ConcurrentHashMap<>(); // carrier -> 抓举方式名称
     private final MessageService messageService;
     private final NotificationService notificationService;
     private final BreakService breakService;
@@ -73,6 +75,7 @@ public class CarryService extends CarryManagerAPI {
             CarryBlockUtils.dropAsItem(carriedBlock,carrier.getLocation());
             carryBlockService.remove(carried);
             relationService.remove(carrier.getUniqueId(), carried);
+            carryMethodNames.remove(carrier.getUniqueId());
             breakService.remove(carried);
             return true;
         }
@@ -82,12 +85,14 @@ public class CarryService extends CarryManagerAPI {
         CarryBlockService.DropResult result = carryBlockService.drop(carrier, carried, clickedBlock, face);
         if (result == CarryBlockService.DropResult.SUCCESS) {
             relationService.remove(carrier.getUniqueId(), carried);
+            carryMethodNames.remove(carrier.getUniqueId());
             ChickenState.getInstance().remove(carried);
             breakService.remove(carried);
             return true;
         }
         if (result == CarryBlockService.DropResult.NOT_EXISTS) {
             relationService.remove(carrier.getUniqueId(), carried);
+            carryMethodNames.remove(carrier.getUniqueId());
             breakService.remove(carried);
         }
         return false;
@@ -101,12 +106,13 @@ public class CarryService extends CarryManagerAPI {
         if (relationService.isCarrying(carrierUUID)) {
             UUID oldTarget = relationService.getTargetByCarrier(carrierUUID);
             if (Bukkit.getEntity(oldTarget) == null) {
-                relationService.remove(carrierUUID, oldTarget); // the previous target is gone; clean up stale data
+                relationService.remove(carrierUUID, oldTarget);
+                carryMethodNames.remove(carrierUUID);
             } else {
                 return false;
             }
         }
-        if (!carryMethod.isEmpty(carrier)) return false; // an entity is already riding the carrier
+        if (!carryMethod.isEmpty(carrier)) return false;
 
         if (carryMethod instanceof RideMethod) {
             if (Checkers.hasMountCircle(carrier, target)) return false;
@@ -118,6 +124,7 @@ public class CarryService extends CarryManagerAPI {
 
         if (carryMethod.carryOn(carrier, target)) {
             relationService.put(carrierUUID, targetUUID);
+            carryMethodNames.put(carrierUUID, carryMethod.getName());
             breakService.remove(targetUUID);
             if (!carryBlockService.isCarriedBlock(targetUUID)) {
                 ChickenState.getInstance().onCarry(carrier, target);
@@ -137,6 +144,7 @@ public class CarryService extends CarryManagerAPI {
 
         if (carrier == null) {
             relationService.remove(carrierUUID, targetUUID);
+            if (carrierUUID != null) carryMethodNames.remove(carrierUUID);
             carryBlockService.remove(targetUUID);
             ChickenState.getInstance().remove(targetUUID);
             breakService.remove(targetUUID);
@@ -156,6 +164,7 @@ public class CarryService extends CarryManagerAPI {
             relationService.put(carrierUUID, targetUUID);
             return false;
         }
+        carryMethodNames.remove(carrierUUID);
         breakService.remove(targetUUID);
         ChickenState.getInstance().onDrop(carrier, target);
 
@@ -181,6 +190,7 @@ public class CarryService extends CarryManagerAPI {
 
     public void remove(UUID carrierUUID, UUID targetUUID) {
         relationService.remove(carrierUUID, targetUUID);
+        carryMethodNames.remove(carrierUUID);
     }
 
     @Override
@@ -234,6 +244,7 @@ public class CarryService extends CarryManagerAPI {
             }
         }
         relationService.clear();
+        carryMethodNames.clear();
     }
 
     @Override
@@ -248,6 +259,10 @@ public class CarryService extends CarryManagerAPI {
 
     public CarryMethod getCarryMethod() {
         return carryMethod;
+    }
+
+    public String getCarryMethodName(UUID carrierUUID) {
+        return carryMethodNames.get(carrierUUID);
     }
 
     public boolean checkCarry(Player player, Entity target) {

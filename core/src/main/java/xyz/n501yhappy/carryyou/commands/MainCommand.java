@@ -96,6 +96,8 @@ public class MainCommand implements CommandExecutor, TabExecutor {
         notificationService.info(sender, "carryDisabled: " + carryService.isCarryDisabled(uuid));
         notificationService.info(sender, "withTarget: " + ChickenState.getInstance().isWithTarget(uuid));
         notificationService.info(sender, "hasTarget: " + ChickenState.getInstance().hasTarget(uuid));
+        String methodName = carryService.getCarryMethodName(uuid);
+        notificationService.info(sender, "carryMethod: " + (methodName == null ? "none" : methodName));
     }
 
     private String formatEntity(UUID uuid) {

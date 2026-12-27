@@ -10,8 +10,10 @@ import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.player.PlayerGameModeChangeEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.spigotmc.event.entity.EntityDismountEvent;
 import xyz.n501yhappy.carryyou.services.BreakService;
 import xyz.n501yhappy.carryyou.services.CarryService;
+import xyz.n501yhappy.carryyou.utils.methods.RideMethod;
 import xyz.n501yhappy.carryyou.utils.state.ChickenState;
 
 import java.util.UUID;
@@ -92,5 +94,27 @@ public class CarryCleanupListener implements Listener { //这个监听器是为�
             if (carrier != null) carryService.dropForce(player,0);
         }
         breakService.remove(playerUUID);
+    }
+
+    @EventHandler
+    public void onDismount(EntityDismountEvent event) {
+        Entity entity = event.getEntity();
+        UUID entityUUID = entity.getUniqueId();
+        if (!carryService.isCarried(entityUUID)) return;
+
+        UUID carrierUUID = carryService.getCarrierByTarget(entityUUID);
+        if (carrierUUID == null) return;
+
+        String methodName = carryService.getCarryMethodName(carrierUUID);
+        if (!RideMethod.class.getSimpleName().equals(methodName)) return;
+
+        Entity carrier = carryService.getCarrierEntityByTarget(entityUUID);
+        carryService.remove(carrierUUID, entityUUID);
+        breakService.remove(entityUUID);
+
+        if (carrier != null) ChickenState.getInstance().onDrop(carrier, entity);
+        else ChickenState.getInstance().remove(carrierUUID);
+
+        ChickenState.getInstance().remove(entityUUID);
     }
 }
